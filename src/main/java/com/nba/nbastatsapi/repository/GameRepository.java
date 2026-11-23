@@ -54,4 +54,16 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             @Param("season") Integer season,
             @Param("gameDate") String gameDate
     );
+
+    @Query("""
+    SELECT g FROM Game g
+    WHERE g.season = :season
+      AND (g.homeTeam.id = :teamId OR g.visitorTeam.id = :teamId)
+    ORDER BY g.date ASC, g.id ASC
+    """)
+    List<Game> findTeamGamesBySeason(
+            @Param("teamId") Long teamId,
+            @Param("season") Integer season
+    );
+
 }

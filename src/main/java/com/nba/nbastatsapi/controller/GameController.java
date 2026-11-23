@@ -138,4 +138,19 @@ public class GameController {
         return ResponseEntity.ok(detail);
     }
 
+
+    @GetMapping("/team/{teamId}")
+    @Operation(
+            summary = "Get team games by season",
+            description = "Return all games for a specific team and NBA season, including completed and upcoming games"
+    )
+    public ResponseEntity<List<GameDTO>> getTeamGames(
+            @PathVariable Long teamId,
+            @RequestParam Integer season) {
+
+        List<GameDTO> games = gameService.getTeamGames(teamId, season);
+
+        return ResponseEntity.ok(games);
+    }
+
 }

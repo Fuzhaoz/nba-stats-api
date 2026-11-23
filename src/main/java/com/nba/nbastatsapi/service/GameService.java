@@ -279,6 +279,18 @@ public class GameService {
         return games.size();
     }
 
+    public List<GameDTO> getTeamGames(Long teamId, Integer season) {
+        teamRepository.findById(teamId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Team not found with id: " + teamId
+                        )
+                );
 
+        return gameRepository.findTeamGamesBySeason(teamId, season)
+                .stream()
+                .map(this::convertGameDTO)
+                .toList();
+    }
 
 }

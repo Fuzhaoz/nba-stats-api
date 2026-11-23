@@ -20,6 +20,9 @@ public class Player {
     @Column(unique = true)
     private Integer playerIdFromApi;
 
+    @Column(unique = true)
+    private Integer nbaPlayerId;
+
     private String firstName;
     private String lastName;
     private String position;

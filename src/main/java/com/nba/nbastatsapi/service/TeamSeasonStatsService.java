@@ -3,6 +3,7 @@ package com.nba.nbastatsapi.service;
 
 import com.nba.nbastatsapi.dto.TeamSeasonAverageDTO;
 import com.nba.nbastatsapi.dto.TeamSeasonAverageResponse;
+import com.nba.nbastatsapi.dto.TeamSeasonStatsDTO;
 import com.nba.nbastatsapi.entity.Team;
 import com.nba.nbastatsapi.entity.TeamSeasonStats;
 import com.nba.nbastatsapi.repository.TeamRepository;
@@ -12,7 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 
 @Service
 @RequiredArgsConstructor
@@ -67,6 +70,80 @@ public class TeamSeasonStatsService {
         } while (cursor != null);
 
         return allAverages;
+    }
+
+
+
+    public TeamSeasonStatsDTO getTeamStats(Long teamId, Integer season) {
+
+        Team team = teamRepository.findById(teamId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Team not found: " + teamId
+                        )
+                );
+
+        TeamSeasonStats stats = teamSeasonStatsRepository
+                .findByTeamAndSeasonAndSeasonType(
+                        team,
+                        season,
+                        "regular"
+                )
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Team stats not found"
+                        )
+                );
+        List<TeamSeasonStats> allStats =
+                teamSeasonStatsRepository.findBySeasonAndSeasonType(
+                        season, "regular"
+                );
+
+        return toDTO(stats, allStats);
+    }
+
+    private TeamSeasonStatsDTO toDTO(
+            TeamSeasonStats stats,
+            List<TeamSeasonStats> allStats
+    ){
+        return TeamSeasonStatsDTO.builder()
+                .teamId(stats.getTeam().getId())
+                .season(stats.getSeason())
+                .ppg(stats.getPpg())
+                .rpg(stats.getRpg())
+                .apg(stats.getApg())
+                .fgPct(stats.getFgPct())
+                .fg3Pct(stats.getFg3Pct())
+                .ftPct(stats.getFtPct())
+                .spg(stats.getSpg())
+                .bpg(stats.getBpg())
+                .turnovers(stats.getTurnovers())
+                .plusMinus(stats.getPlusMinus())
+                .ppgRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getPpg, true))
+                .rpgRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getRpg, true))
+                .apgRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getApg, true))
+
+                .fgPctRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getFgPct, true))
+                .fg3PctRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getFg3Pct, true))
+                .ftPctRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getFtPct, true))
+
+                .spgRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getSpg, true))
+                .bpgRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getBpg, true))
+
+                .turnoversRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getTurnovers, false))
+
+                .plusMinusRank(calculateRank(
+                        allStats, stats, TeamSeasonStats::getPlusMinus, true))
+                .build();
     }
 
     public int syncTeamSeasonStats() {
@@ -130,4 +207,32 @@ public class TeamSeasonStatsService {
 
         return syncedCount;
     }
+
+
+
+    private Integer calculateRank(
+            List<TeamSeasonStats> allStats,
+            TeamSeasonStats target,
+            Function<TeamSeasonStats, Double> statExtractor,
+            boolean higherIsBetter
+    ) {
+        Double targetValue = statExtractor.apply(target);
+
+        if (targetValue == null) {
+            return null;
+        }
+
+        Comparator<Double> comparator = higherIsBetter
+                ? Comparator.reverseOrder()
+                : Comparator.naturalOrder();
+
+        List<Double> sortedValues = allStats.stream()
+                .map(statExtractor)
+                .filter(value -> value != null)
+                .sorted(comparator)
+                .toList();
+
+        return sortedValues.indexOf(targetValue) + 1;
+    }
+
 }

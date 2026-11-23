@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
+
 import java.util.*;
 
 @Service
@@ -18,7 +19,7 @@ public class PlayerService {
     private final PlayerRepository playerRepository;
     private final RestClient restClient;
     private final TeamRepository teamRepository;
-
+    private final NbaPlayerLookupService nbaPlayerLookupService;
 
 
     public String syncPlayers(int cursor) {
@@ -120,6 +121,15 @@ public class PlayerService {
         player.setDraftYear((Integer) playerData.get("draft_year"));
         player.setDraftRound((Integer) playerData.get("draft_round"));
         player.setDraftNumber((Integer) playerData.get("draft_number"));
+        Integer nbaPlayerId = nbaPlayerLookupService.findNbaPlayerId(
+                player.getFirstName(),
+                player.getLastName()
+        );
+
+// Update the NBA official ID only when a unique match is found
+        if (nbaPlayerId != null) {
+            player.setNbaPlayerId(nbaPlayerId);
+        }
 
         Map teamData = (Map) playerData.get("team");
         if (teamData != null) {
@@ -132,20 +142,43 @@ public class PlayerService {
 
     }
 
-    private PlayerDTO convertToDTO(Player player){
-        return PlayerDTO.builder().firstName(player.getFirstName())
-                        .lastName(player.getLastName())
+    private PlayerDTO convertToDTO(Player player) {
+
+        // Get the official NBA player ID from the database
+        Integer nbaPlayerId = player.getNbaPlayerId();
+
+        // Look up the NBA ID if it is not stored in the database
+        if (nbaPlayerId == null) {
+            nbaPlayerId = nbaPlayerLookupService.findNbaPlayerId(
+                    player.getFirstName(),
+                    player.getLastName()
+            );
+        }
+
+        // Generate the official NBA player headshot URL
+        String imageUrl = nbaPlayerId != null
+                ? "https://cdn.nba.com/headshots/nba/latest/260x190/"
+                + nbaPlayerId + ".png"
+                : null;
+
+        return PlayerDTO.builder()
+                .playerId(player.getId())
+                .firstName(player.getFirstName())
+                .lastName(player.getLastName())
                 .position(player.getPosition())
                 .height(player.getHeight())
                 .weight(player.getWeight())
                 .jerseyNumber(player.getJerseyNumber())
                 .college(player.getCollege())
                 .country(player.getCountry())
-                .teamName(player.getTeam() != null ? player.getTeam().getName() : null)
-                .teamAbbreviation(player.getTeam() != null ? player.getTeam().getAbbreviation() : null)
+                .teamName(player.getTeam() != null
+                        ? player.getTeam().getName() : null)
+                .teamAbbreviation(player.getTeam() != null
+                        ? player.getTeam().getAbbreviation() : null)
                 .draftYear(player.getDraftYear())
                 .draftRound(player.getDraftRound())
                 .draftNumber(player.getDraftNumber())
+                .imageUrl(imageUrl)
                 .build();
     }
 
@@ -177,4 +210,94 @@ public class PlayerService {
                 .map(this::convertToDTO)
                 .toList();
     }
+
+
+    public String updateNbaPlayerIds() {
+
+        List<Player> players = playerRepository.findAll();
+
+        int updatedCount = 0;
+        int unmatchedCount = 0;
+
+        for (Player player : players) {
+
+            // Skip players that already have an NBA official ID
+            if (player.getNbaPlayerId() != null) {
+                continue;
+            }
+
+            Integer nbaPlayerId = nbaPlayerLookupService.findNbaPlayerId(
+                    player.getFirstName(),
+                    player.getLastName()
+            );
+
+            // Skip players without a unique name match
+            if (nbaPlayerId == null) {
+                unmatchedCount++;
+                continue;
+            }
+
+            player.setNbaPlayerId(nbaPlayerId);
+            playerRepository.save(player);
+            updatedCount++;
+        }
+
+        return "NBA player ID update complete. Updated: "
+                + updatedCount
+                + ", Unmatched: "
+                + unmatchedCount;
+    }
+
+    public String previewNbaPlayerIds() {
+
+        List<Player> players = playerRepository.findAll();
+
+        int alreadyMatched = 0;
+        int matched = 0;
+        int unmatched = 0;
+
+        for (Player player : players) {
+
+            // Skip players who already have an NBA official ID
+            if (player.getNbaPlayerId() != null) {
+                alreadyMatched++;
+                continue;
+            }
+
+            Integer nbaPlayerId = nbaPlayerLookupService.findNbaPlayerId(
+                    player.getFirstName(),
+                    player.getLastName()
+            );
+
+            if (nbaPlayerId == null) {
+                unmatched++;
+
+                System.out.println(
+                        "Unmatched player: "
+                                + player.getFirstName() + " "
+                                + player.getLastName()
+                );
+
+                continue;
+            }
+
+            matched++;
+
+            System.out.println(
+                    "Matched: "
+                            + player.getFirstName() + " "
+                            + player.getLastName()
+                            + " -> NBA ID: " + nbaPlayerId
+            );
+        }
+
+        return "Preview complete. Already matched: "
+                + alreadyMatched
+                + ", New matches: "
+                + matched
+                + ", Unmatched: "
+                + unmatched;
+    }
+
+
 }

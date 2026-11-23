@@ -6,6 +6,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class PlayerDTO {
+    private Long playerId;
     private String firstName;
     private String lastName;
     private String position;
@@ -19,6 +20,7 @@ public class PlayerDTO {
     private Integer draftYear;
     private Integer draftRound;
     private Integer draftNumber;
+    private String imageUrl;
 
 
 }
