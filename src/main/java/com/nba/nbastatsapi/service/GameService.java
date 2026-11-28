@@ -16,6 +16,10 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 @Service
 @RequiredArgsConstructor
@@ -164,6 +168,7 @@ public class GameService {
                 .visitorOt2(game.getVisitorOt2())
                 .visitorOt3(game.getVisitorOt3())
                 .winner(determineWinner(game))
+                .boxScoreSynced(game.getBoxScoreSynced())
                 .build();
 
     }
@@ -225,6 +230,37 @@ public class GameService {
 
     public List<GameDTO> getGamesByDate(String date) {
         return gameRepository.findByDate(date).stream()
+                .map(this::convertGameDTO)
+                .toList();
+    }
+
+    public List<GameDTO> getGamesByDatetimeRange(String from, String to) {
+
+        Instant start;
+        Instant end;
+
+        try {
+            start = Instant.parse(from);
+            end = Instant.parse(to);
+        } catch (DateTimeParseException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid datetime format"
+            );
+        }
+
+        if (!start.isBefore(end)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Start time must be before end time"
+            );
+        }
+
+        return gameRepository.findGamesByDatetimeRange(
+                        start.toString(),
+                        end.toString()
+                )
+                .stream()
                 .map(this::convertGameDTO)
                 .toList();
     }

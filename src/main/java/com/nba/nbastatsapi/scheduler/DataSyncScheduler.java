@@ -23,6 +23,7 @@ public class DataSyncScheduler {
     private final PredictionService predictionService;
     private final OddsService oddsService;
     private final PlayerLeaderSyncService playerLeaderSyncService;
+    private final LiveBoxScoreService liveBoxScoreService;
 
 
     @Scheduled(cron = "0 0 2 * * *")
@@ -72,6 +73,17 @@ public class DataSyncScheduler {
 
         } catch (Exception e) {
             log.error("Game score sync failed", e);
+        }
+        try {
+            liveBoxScoreService.syncLiveBoxScores();
+
+        } catch (Exception e) {
+            log.error("Live box score sync failed", e);
+        }
+        try {
+            liveBoxScoreService.syncFinalBoxScores();
+        } catch (Exception e) {
+            log.error("Final box score sync failed", e);
         }
     }
 

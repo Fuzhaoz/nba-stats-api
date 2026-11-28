@@ -75,6 +75,26 @@ public class GameController {
         return ResponseEntity.ok(gameService.getGamesByDate(date));
     }
 
+    @GetMapping("/range")
+    @Operation(
+            summary = "Get games by datetime range",
+            description = "Return games within a specified UTC datetime range"
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Games returned successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid datetime range")
+    })
+    public ResponseEntity<List<GameDTO>> getGamesByDatetimeRange(
+            @RequestParam String from,
+            @RequestParam String to) {
+
+        List<GameDTO> games =
+                gameService.getGamesByDatetimeRange(from, to);
+
+        return ResponseEntity.ok(games);
+    }
+
+
     @GetMapping("/recent/{teamId}")
     @Operation(summary = "Get recent games by team", description = "Return the most recent N games for a specific team")
     @ApiResponses({

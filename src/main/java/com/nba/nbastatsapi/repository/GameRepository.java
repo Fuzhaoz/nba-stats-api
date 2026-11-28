@@ -66,4 +66,38 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             @Param("season") Integer season
     );
 
+    @Query(value = """
+    SELECT g.*
+    FROM games g
+    WHERE CAST(g.datetime AS timestamptz) >= CAST(:from AS timestamptz)
+      AND CAST(g.datetime AS timestamptz) < CAST(:to AS timestamptz)
+    ORDER BY CAST(g.datetime AS timestamptz), g.id
+    """, nativeQuery = true)
+    List<Game> findGamesByDatetimeRange(
+            @Param("from") String from,
+            @Param("to") String to
+    );
+
+    @Query("""
+    SELECT g FROM Game g
+    WHERE g.period > 0
+      AND g.status <> 'Final'
+      AND (g.postponed = false OR g.postponed IS NULL)
+    """)
+    List<Game> findLiveGames();
+
+
+    @Query("""
+    SELECT g FROM Game g
+    WHERE g.status = 'Final'
+      AND (g.boxScoreSynced = false OR g.boxScoreSynced IS NULL)
+      AND g.date >= :fromDate
+      AND g.date <= :toDate
+    ORDER BY g.date ASC, g.id ASC
+    """)
+    List<Game> findUnsyncedFinalGames(
+            @Param("fromDate") String fromDate,
+            @Param("toDate") String toDate
+    );
+
 }

@@ -40,5 +40,5 @@ public class GameDTO {
 
     private String winner;
 
-
+    private Boolean boxScoreSynced;
 }
