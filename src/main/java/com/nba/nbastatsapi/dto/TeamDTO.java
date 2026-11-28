@@ -6,6 +6,7 @@ import lombok.Getter;
 @Getter
 @Builder
 public class TeamDTO {
+    private Long teamId;
     private String name;
     private String fullName;
     private String abbreviation;

@@ -180,10 +180,11 @@ public class TeamService {
 
 
     public List<TeamDTO> getAllTeams() {
-        return teamRepository.findAll()
+        return teamRepository.findByConferenceIn(List.of("East", "West"))
                 .stream()
                 .map(team -> TeamDTO.builder()
                         .name(team.getName())
+                        .teamId(team.getId())
                         .fullName(team.getFullName())
                         .abbreviation(team.getAbbreviation())
                         .city(team.getCity())
