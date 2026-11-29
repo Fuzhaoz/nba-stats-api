@@ -12,6 +12,8 @@ public class GameDTO {
     private String date;
     private String datetime;
     private String status;
+    private Integer period;
+    private String time;
     private Boolean postseason;
 
 

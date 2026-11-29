@@ -61,7 +61,7 @@ public class DataSyncScheduler {
 
         log.info("NBA games sync completed!");
     }
-    @Scheduled(fixedDelay = 60000)
+    @Scheduled(fixedDelay = 30000)
     public void syncGameScores() {
 
         log.info("Starting game score sync...");

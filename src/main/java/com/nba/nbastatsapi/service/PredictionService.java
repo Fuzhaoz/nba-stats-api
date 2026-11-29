@@ -28,6 +28,18 @@ public class PredictionService {
     // Check whether predictions are still allowed
     public boolean isPredictionOpen(Game game) {
 
+        if (Boolean.TRUE.equals(game.getPostponed())) {
+            return false;
+        }
+
+        if ("Final".equals(game.getStatus())) {
+            return false;
+        }
+
+        if (game.getPeriod() != null && game.getPeriod() > 0) {
+            return false;
+        }
+
         if (game.getDatetime() == null) {
             return false;
         }

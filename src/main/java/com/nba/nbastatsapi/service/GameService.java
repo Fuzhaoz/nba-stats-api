@@ -142,7 +142,9 @@ public class GameService {
         return GameDTO.builder()
                 .date(game.getDate())
                 .datetime(game.getDatetime())
-                .status(game.getStatus())
+                .status(determineGameStatus(game))
+                .period(game.getPeriod())
+                .time(game.getTime())
                 .postseason(game.getPostseason())
                 .homeTeamName(homeTeam != null ? homeTeam.getName() : null)
                 .homeTeamAbbreviation(homeTeam  != null ? homeTeam .getAbbreviation() : null)
@@ -172,6 +174,24 @@ public class GameService {
                 .build();
 
     }
+
+    private String determineGameStatus(Game game) {
+
+        if (Boolean.TRUE.equals(game.getPostponed())) {
+            return "Postponed";
+        }
+
+        if ("Final".equals(game.getStatus())) {
+            return "Final";
+        }
+
+        if (game.getPeriod() != null && game.getPeriod() > 0) {
+            return "Live";
+        }
+
+        return "Upcoming";
+    }
+
 
     private String determineWinner(Game game) {
 
