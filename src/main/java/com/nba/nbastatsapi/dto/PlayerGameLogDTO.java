@@ -12,9 +12,10 @@ public class PlayerGameLogDTO {
 
     private String opponent;
     private String result;
-
+    private boolean home;
+    private boolean played;
     private String minutes;
-
+    private String datetime;
     private Integer points;
     private Integer rebounds;
     private Integer assists;

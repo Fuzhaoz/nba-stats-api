@@ -171,6 +171,8 @@ public class PlayerService {
                 .jerseyNumber(player.getJerseyNumber())
                 .college(player.getCollege())
                 .country(player.getCountry())
+                .teamId(player.getTeam() != null
+                        ? player.getTeam().getId() : null)
                 .teamName(player.getTeam() != null
                         ? player.getTeam().getName() : null)
                 .teamAbbreviation(player.getTeam() != null

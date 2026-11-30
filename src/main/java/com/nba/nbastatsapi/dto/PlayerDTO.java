@@ -15,12 +15,15 @@ public class PlayerDTO {
     private String jerseyNumber;
     private String college;
     private String country;
+    private Long teamId;
     private String teamName;
     private String teamAbbreviation;
     private Integer draftYear;
     private Integer draftRound;
     private Integer draftNumber;
     private String imageUrl;
+
+
 
 
 }

@@ -92,7 +92,10 @@ public class PlayerStatsService {
                 .date(game.getDate())
                 .opponent(opponent.getAbbreviation())
                 .result(result)
+                .home(isHome)
+                .played(hasPlayed(stats.getMinutes()))
                 .minutes(stats.getMinutes())
+                .datetime(game.getDatetime())
                 .points(stats.getPoints())
                 .rebounds(stats.getRebounds())
                 .assists(stats.getAssists())
@@ -106,6 +109,22 @@ public class PlayerStatsService {
                 .ftm(stats.getFtm())
                 .fta(stats.getFta())
                 .build();
+    }
+
+    // Determine whether the player recorded positive playing time.
+    private boolean hasPlayed(String minutes) {
+
+        if (minutes == null
+                || !minutes.matches("^[0-9]+:[0-5][0-9]$")) {
+            return false;
+        }
+
+        String[] parts = minutes.split(":");
+
+        int totalSeconds = Integer.parseInt(parts[0]) * 60
+                + Integer.parseInt(parts[1]);
+
+        return totalSeconds > 0;
     }
 
     private PlayerSeasonStatsDTO toSeasonStatsDTO(
