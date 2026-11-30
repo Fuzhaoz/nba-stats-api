@@ -221,6 +221,48 @@ public class GameService {
         return null;
     }
 
+    private boolean shouldSyncGamesByDate(LocalDate date) {
+
+        List<Game> games = gameRepository.findByDate(date.toString());
+
+        Instant now = Instant.now();
+
+        // Start polling 15 minutes before tip-off
+        Instant syncThreshold = now.plusSeconds(15 * 60);
+
+        for (Game game : games) {
+
+            // Skip postponed and completed games
+            if (Boolean.TRUE.equals(game.getPostponed())
+                    || "Final".equals(game.getStatus())) {
+                continue;
+            }
+
+            // Continue syncing live games
+            if (game.getPeriod() != null && game.getPeriod() > 0) {
+                return true;
+            }
+
+            // Check the scheduled start time
+            if (game.getDatetime() == null) {
+                continue;
+            }
+
+            try {
+                Instant gameStart = Instant.parse(game.getDatetime());
+
+                if (!gameStart.isAfter(syncThreshold)) {
+                    return true;
+                }
+
+            } catch (DateTimeParseException e) {
+                log.warn("Invalid datetime for game {}", game.getId());
+            }
+        }
+
+        return false;
+    }
+
     public GameDTO getGameById(Long gameId) {
 
         Game game = gameRepository.findById(gameId)
@@ -298,11 +340,18 @@ public class GameService {
 
     public void syncTodayGames() {
 
-        ZoneId nbaZone = ZoneId.of("America/New_York");
-        LocalDate today = LocalDate.now(nbaZone);
+        LocalDate today = seasonService.getNbaToday();
+        LocalDate yesterday = today.minusDays(1);
 
-        syncGamesByDate(today);
-        syncGamesByDate(today.minusDays(1));
+        // Sync today's games only when necessary
+        if (shouldSyncGamesByDate(today)) {
+            syncGamesByDate(today);
+        }
+
+        // Continue syncing unfinished games from yesterday
+        if (shouldSyncGamesByDate(yesterday)) {
+            syncGamesByDate(yesterday);
+        }
     }
 
     //sync games when the application start to prevent miss games
@@ -333,6 +382,15 @@ public class GameService {
         log.info("Synced {} games for {}", games.size(), dateString);
 
         return games.size();
+    }
+
+    public void refreshRecentGames() {
+
+        LocalDate today = seasonService.getNbaToday();
+
+        // Refresh today's schedule and recover unfinished games
+        syncGamesByDate(today);
+        syncGamesByDate(today.minusDays(1));
     }
 
     public List<GameDTO> getTeamGames(Long teamId, Integer season) {

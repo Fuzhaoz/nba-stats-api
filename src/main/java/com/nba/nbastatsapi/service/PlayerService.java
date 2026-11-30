@@ -9,8 +9,8 @@ import com.nba.nbastatsapi.repository.TeamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-
-
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Page;
 import java.util.*;
 
 @Service
@@ -185,11 +185,27 @@ public class PlayerService {
 
 
     public List<PlayerDTO> getAllPlayers() {
-        return playerRepository.findAll()
+        return playerRepository.findByIsActiveTrue()
                 .stream()
                 .map(this::convertToDTO)
                 .toList();
     }
+
+    public Page<PlayerDTO> getActivePlayers(
+            int page,
+            int size,
+            Long teamId,
+            String position
+    ) {
+        return playerRepository
+                .findActivePlayers(
+                        teamId,
+                        position,
+                        PageRequest.of(page, size)
+                )
+                .map(this::convertToDTO);
+    }
+
 
     public PlayerDTO getPlayerById(Long id) {
         return playerRepository.findById(id)
@@ -199,7 +215,17 @@ public class PlayerService {
 
 
     public List<PlayerDTO> getPlayerByName(String name) {
-        return playerRepository.findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(name, name).stream()
+
+        if (name == null || name.trim().length() < 2) {
+            return List.of();
+        }
+
+        return playerRepository
+                .searchActivePlayersByName(
+                        name.trim(),
+                        PageRequest.of(0, 8)
+                )
+                .stream()
                 .map(this::convertToDTO)
                 .toList();
     }
@@ -214,7 +240,7 @@ public class PlayerService {
 
     public String updateNbaPlayerIds() {
 
-        List<Player> players = playerRepository.findAll();
+        List<Player> players = playerRepository.findByIsActiveTrue();
 
         int updatedCount = 0;
         int unmatchedCount = 0;
@@ -250,7 +276,7 @@ public class PlayerService {
 
     public String previewNbaPlayerIds() {
 
-        List<Player> players = playerRepository.findAll();
+        List<Player> players = playerRepository.findByIsActiveTrue();
 
         int alreadyMatched = 0;
         int matched = 0;

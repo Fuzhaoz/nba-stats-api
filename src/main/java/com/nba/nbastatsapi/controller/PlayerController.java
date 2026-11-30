@@ -1,5 +1,6 @@
 package com.nba.nbastatsapi.controller;
 
+import com.nba.nbastatsapi.dto.PageResponse;
 import com.nba.nbastatsapi.dto.PlayerDTO;
 import com.nba.nbastatsapi.dto.PlayerGameLogDTO;
 import com.nba.nbastatsapi.dto.PlayerSeasonStatsDTO;
@@ -13,6 +14,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -38,8 +42,14 @@ public class PlayerController {
     }
 
     @GetMapping
-    @Operation(summary = "Get all players", description = "Return all players stored in the database")
-    @ApiResponse(responseCode = "200", description = "List of players returned successfully")
+    @Operation(
+            summary = "Get all active players",
+            description = "Return all active NBA players stored in the database"
+    )
+    @ApiResponse(
+            responseCode = "200",
+            description = "List of active players returned successfully"
+    )
     public ResponseEntity<List<PlayerDTO>> getAllPlayers() {
         return ResponseEntity.ok(playerService.getAllPlayers());
     }
@@ -55,9 +65,16 @@ public class PlayerController {
     }
 
     @GetMapping("/search")
-    @Operation(summary = "Search players by name", description = "Search players by first name or last name, case-insensitive")
-    @ApiResponse(responseCode = "200", description = "Search results returned successfully")
-    public ResponseEntity<List<PlayerDTO>> searchPlayers(@RequestParam String name) {
+    @Operation(
+            summary = "Search active players by name",
+            description = "Search active players by partial or full name, returning up to 8 results"
+    )
+    @ApiResponse(
+            responseCode = "200",
+            description = "Search results returned successfully"
+    )
+    public ResponseEntity<List<PlayerDTO>> searchPlayers(
+            @RequestParam String name) {
         return ResponseEntity.ok(playerService.getPlayerByName(name));
     }
 
@@ -87,4 +104,38 @@ public class PlayerController {
         );
     }
 
+    @GetMapping("/active")
+    @Operation(
+            summary = "Get active players",
+            description = "Return paginated active players with optional team and position filters"
+    )
+    public ResponseEntity<PageResponse<PlayerDTO>> getActivePlayers(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "24") int size,
+            @RequestParam(required = false) Long teamId,
+            @RequestParam(required = false) String position
+    ) {
+
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid pagination parameters"
+            );
+        }
+
+        Page<PlayerDTO> players =
+                playerService.getActivePlayers(
+                        page, size, teamId, position
+                );
+
+        return ResponseEntity.ok(PageResponse.from(players));
+    }
+    @GetMapping("/nba-ids/preview")
+    @Operation(
+            summary = "Preview NBA player ID matching",
+            description = "Identify unmatched active players without modifying the database"
+    )
+    public ResponseEntity<String> previewNbaPlayerIds() {
+        return ResponseEntity.ok(playerService.previewNbaPlayerIds());
+    }
 }

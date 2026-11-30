@@ -36,8 +36,16 @@ public class BackfillService {
 
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
+
         log.info("Spring Boot started. Checking missing NBA games...");
         backfillGames();
+
+        // Refresh recent games on application startup
+        try {
+            gameService.refreshRecentGames();
+        } catch (Exception e) {
+            log.error("Startup games refresh failed", e);
+        }
     }
 
 

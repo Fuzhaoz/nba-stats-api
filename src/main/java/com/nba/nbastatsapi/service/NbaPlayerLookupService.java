@@ -18,6 +18,21 @@ import java.util.stream.Collectors;
 public class NbaPlayerLookupService {
 
     private final Map<String, List<NbaPlayerData>> playersByName;
+    // Map alternative player names to official NBA names
+    private static final Map<String, String> PLAYER_NAME_ALIASES =
+            Map.ofEntries(
+                    Map.entry("jimmy butler", "jimmy butler iii"),
+                    Map.entry("bobby portis", "bobby portis jr"),
+                    Map.entry("nicolas claxton", "nic claxton"),
+                    Map.entry("craig porter", "craig porter jr"),
+                    Map.entry("carlton carrington", "bub carrington"),
+                    Map.entry("alexandre sarr", "alex sarr"),
+                    Map.entry("david jones", "david jones garcia"),
+                    Map.entry("airious bailey", "ace bailey"),
+                    Map.entry("hansen yang", "yang hansen"),
+                    Map.entry("morez johnson", "morez johnson jr"),
+                    Map.entry("labaron philon", "labaron philon jr")
+            );
 
     public NbaPlayerLookupService() throws IOException {
 
@@ -56,6 +71,15 @@ public class NbaPlayerLookupService {
 
         List<NbaPlayerData> matches = playersByName.get(fullName);
 
+        // Try an alternative name when no exact match is found
+        if (matches == null) {
+            String alias = PLAYER_NAME_ALIASES.get(fullName);
+
+            if (alias != null) {
+                matches = playersByName.get(alias);
+            }
+        }
+
         // Avoid assigning an incorrect ID when names are ambiguous
         if (matches == null || matches.size() != 1) {
             return null;
@@ -77,6 +101,7 @@ public class NbaPlayerLookupService {
         return normalized
                 .replaceAll("\\p{M}", "")
                 .toLowerCase(Locale.ROOT)
+                .replaceAll("[.'’]", "")
                 .trim()
                 .replaceAll("\\s+", " ");
     }
