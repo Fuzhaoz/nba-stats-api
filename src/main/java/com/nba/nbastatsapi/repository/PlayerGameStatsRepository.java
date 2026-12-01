@@ -51,9 +51,10 @@ public interface PlayerGameStatsRepository
     FROM player_game_stats s
     JOIN games g ON s.game_id = g.id
     JOIN players p ON s.player_id = p.id
-    WHERE s.player_id = :playerId
-      AND g.season = :season
-      AND g.status = 'Final'
+            WHERE s.player_id = :playerId
+                              AND g.season = :season
+                              AND g.status = 'Final'
+                              AND g.postseason = false
       AND s.minutes ~ '^[0-9]+:[0-5][0-9]$'
       AND (
           split_part(s.minutes, ':', 1)::integer * 60
@@ -73,9 +74,10 @@ public interface PlayerGameStatsRepository
     JOIN FETCH s.team t
     JOIN FETCH g.homeTeam
     JOIN FETCH g.visitorTeam
-    WHERE s.player.id = :playerId
-      AND g.season = :season
-      AND g.status = 'Final'
+            WHERE s.player.id = :playerId
+                              AND g.season = :season
+                              AND g.status = 'Final'
+                              AND g.postseason = false
     ORDER BY g.date DESC, g.id DESC
     """)
     List<PlayerGameStats> findPlayerGameLogs(
@@ -112,10 +114,10 @@ public interface PlayerGameStatsRepository
     FROM player_game_stats s
     JOIN games g ON s.game_id = g.id
     JOIN players p ON s.player_id = p.id
-
-    WHERE s.team_id = :teamId
-      AND g.season = :season
-      AND g.status = 'Final'
+            WHERE s.team_id = :teamId
+                              AND g.season = :season
+                              AND g.status = 'Final'
+                              AND g.postseason = false
       AND s.minutes ~ '^[0-9]+:[0-5][0-9]$'
       AND (
           split_part(s.minutes, ':', 1)::integer * 60
