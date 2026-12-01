@@ -85,6 +85,7 @@ public class PredictionService {
         return predictionRepository.save(prediction);
     }
 
+
     // Determine prediction result using the final score and spread
     private PredictionStatus calculateResult(Prediction prediction) {
 
@@ -93,16 +94,26 @@ public class PredictionService {
         int homeScore = game.getHomeTeamScore();
         int awayScore = game.getVisitorTeamScore();
 
-        BigDecimal adjustedMargin = BigDecimal.valueOf(homeScore - awayScore)
-                .add(prediction.getSpreadHomeSnapshot());
+        BigDecimal adjustedMargin =
+                BigDecimal.valueOf(homeScore - awayScore)
+                        .add(prediction.getSpreadHomeSnapshot());
+
+        // A zero adjusted margin results in a push.
+        if (adjustedMargin.signum() == 0) {
+            return PredictionStatus.PUSH;
+        }
 
         boolean homeCovers = adjustedMargin.signum() > 0;
 
         if (prediction.getSide() == PredictionSide.HOME) {
-            return homeCovers ? PredictionStatus.WIN : PredictionStatus.LOSS;
+            return homeCovers
+                    ? PredictionStatus.WIN
+                    : PredictionStatus.LOSS;
         }
 
-        return homeCovers ? PredictionStatus.LOSS : PredictionStatus.WIN;
+        return homeCovers
+                ? PredictionStatus.LOSS
+                : PredictionStatus.WIN;
     }
 
     // Find predictions waiting for settlement

@@ -4,7 +4,8 @@ import com.nba.nbastatsapi.dto.LeaderboardResponse;
 import com.nba.nbastatsapi.entity.*;
 import com.nba.nbastatsapi.service.PredictionService;
 import org.junit.jupiter.api.Test;
-
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import java.math.BigDecimal;
 import com.nba.nbastatsapi.repository.PredictionRepository;
 import com.nba.nbastatsapi.repository.GameOddsRepository;
@@ -98,5 +99,45 @@ class PredictionServiceTest {
                 PredictionStatus.LOSS
         );
     }
+    @ParameterizedTest
+    @CsvSource({
+            "115, 105, -7.5, HOME, WIN",
+            "110, 105, -7.5, HOME, LOSS",
+            "110, 105, -7.5, AWAY, WIN",
+            "115, 105, -7.5, AWAY, LOSS",
+            "112, 105, -7.0, HOME, PUSH",
+            "112, 105, -7.0, AWAY, PUSH"
+    })
+    void shouldSettlePredictionCorrectly(
+            int homeScore,
+            int awayScore,
+            String spread,
+            PredictionSide side,
+            PredictionStatus expectedStatus) {
 
+        // Arrange: Prepare a finished game.
+        Game game = new Game();
+        game.setStatus("Final");
+        game.setHomeTeamScore(homeScore);
+        game.setVisitorTeamScore(awayScore);
+
+        // Arrange: Prepare a pending prediction.
+        Prediction prediction = new Prediction();
+        prediction.setGame(game);
+        prediction.setSide(side);
+        prediction.setSpreadHomeSnapshot(new BigDecimal(spread));
+        prediction.setStatus(PredictionStatus.PENDING);
+
+        when(predictionRepository.findByStatus(PredictionStatus.PENDING))
+                .thenReturn(List.of(prediction));
+
+        // Act: Execute prediction settlement.
+        int settledCount = predictionService.settlePredictions();
+
+        // Assert: Verify settlement result.
+        assertEquals(expectedStatus, prediction.getStatus());
+        assertEquals(1, settledCount);
+
+        verify(predictionRepository).save(prediction);
+    }
 }
