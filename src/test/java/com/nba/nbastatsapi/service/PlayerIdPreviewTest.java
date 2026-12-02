@@ -1,4 +1,3 @@
-
 package com.nba.nbastatsapi.service;
 
 import com.nba.nbastatsapi.entity.Player;
@@ -25,13 +24,12 @@ class PlayerIdPreviewTest {
         curry.setFirstName("Stephen");
         curry.setLastName("Curry");
 
-        when(playerRepository.findAll())
+        when(playerRepository.findByIsActiveTrue())
                 .thenReturn(List.of(curry));
 
         when(lookupService.findNbaPlayerId("Stephen", "Curry"))
                 .thenReturn(201939);
 
-        // Use the existing PlayerService constructor dependencies
         PlayerService playerService = new PlayerService(
                 playerRepository,
                 null,
