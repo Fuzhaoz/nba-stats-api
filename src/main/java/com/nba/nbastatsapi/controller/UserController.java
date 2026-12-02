@@ -29,6 +29,7 @@ public class UserController {
         UserProfileResponse response = new UserProfileResponse(
                 user.getId(),
                 user.getEmail(),
+                user.getUsername(),
                 user.getRole()
         );
 

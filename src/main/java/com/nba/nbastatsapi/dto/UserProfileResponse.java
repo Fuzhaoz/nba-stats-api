@@ -10,5 +10,6 @@ public class UserProfileResponse {
 
     private Long id;
     private String email;
+    private String username;
     private Role role;
 }
