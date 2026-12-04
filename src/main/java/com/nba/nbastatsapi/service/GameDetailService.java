@@ -21,6 +21,7 @@ public class GameDetailService {
     private final GameOddsRepository gameOddsRepository;
     private final GameService gameService;
     private final MatchupService matchupService;
+    private final PredictionService predictionService;
 
     public GameDetailDTO getGameDetail(Long gameId) {
 
@@ -36,7 +37,7 @@ public class GameDetailService {
         GameDTO gameDTO = gameService.getGameById(gameId);
 
 
-        boolean upcoming = isUpcoming(game);
+        boolean upcoming = predictionService.isPredictionOpen(game);
 
 
         GameMatchupDTO matchup = null;
@@ -62,34 +63,16 @@ public class GameDetailService {
                     .orElse(null);
         }
 
+        // Predictions require an upcoming game and available spread
+        boolean predictionOpen = upcoming && spreadHome != null;
+
         return GameDetailDTO.builder()
                 .game(gameDTO)
                 .matchup(matchup)
                 .spreadHome(spreadHome)
+                .predictionOpen(predictionOpen)
                 .build();
     }
 
-    private boolean isUpcoming(Game game) {
 
-
-        if (Boolean.TRUE.equals(game.getPostponed())) {
-            return false;
-        }
-
-        if ("Final".equalsIgnoreCase(game.getStatus())) {
-            return false;
-        }
-        // A game that has started cannot be Upcoming
-        if (game.getPeriod() != null && game.getPeriod() > 0) {
-            return false;
-        }
-
-        if (game.getDatetime() == null) {
-            return false;
-        }
-
-        Instant gameStartTime = Instant.parse(game.getDatetime());
-
-        return Instant.now().isBefore(gameStartTime);
-    }
 }

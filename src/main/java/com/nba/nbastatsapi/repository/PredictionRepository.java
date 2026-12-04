@@ -34,10 +34,16 @@ public interface PredictionRepository extends JpaRepository<Prediction, Long> {
     FROM Prediction p
     GROUP BY p.user.id, p.user.username
     HAVING SUM(CASE WHEN p.status IN (:winStatus, :lossStatus)
-                    THEN 1L ELSE 0L END) >= 5
+                    THEN 1L ELSE 0L END) >= 1
     """)
     List<Object[]> findLeaderboardStats(
             @Param("winStatus") PredictionStatus winStatus,
             @Param("lossStatus") PredictionStatus lossStatus
+    );
+
+    // Find a user's prediction by internal game ID
+    Optional<Prediction> findByUserAndGame_Id(
+            User user,
+            Long gameId
     );
 }

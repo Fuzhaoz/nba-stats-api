@@ -37,6 +37,9 @@ class GameDetailServiceTest {
     @Mock
     private MatchupService matchupService;
 
+    @Mock
+    private PredictionService predictionService;
+
     @InjectMocks
     private GameDetailService gameDetailService;
 
