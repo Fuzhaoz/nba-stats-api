@@ -13,4 +13,6 @@ public class GameDetailDTO {
     private GameMatchupDTO matchup;
 
     private BigDecimal spreadHome;
+
+    private boolean predictionOpen;
 }

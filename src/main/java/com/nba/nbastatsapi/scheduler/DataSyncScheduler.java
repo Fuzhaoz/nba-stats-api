@@ -59,10 +59,6 @@ public class DataSyncScheduler {
             log.error("NBA odds sync failed", e);
         }
 
-        // Settle predictions after scores are updated
-        int settledCount = predictionService.settlePredictions();
-
-        log.info("Settled {} predictions.", settledCount);
 
         log.info("NBA games sync completed!");
     }
@@ -70,6 +66,11 @@ public class DataSyncScheduler {
     public void syncGameScores() {
 
         try {
+            int settledCount = predictionService.settlePredictions();
+
+            if (settledCount > 0) {
+                log.info("Settled {} predictions.", settledCount);
+            }
             gameService.syncTodayGames();
         } catch (Exception e) {
             log.error("Game score sync failed", e);

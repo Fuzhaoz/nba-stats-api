@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.nba.nbastatsapi.dto.PredictableGameDTO;
 
 import java.util.List;
 
@@ -171,6 +172,16 @@ public class GameController {
         List<GameDTO> games = gameService.getTeamGames(teamId, season);
 
         return ResponseEntity.ok(games);
+    }
+    // Retrieve games available for prediction
+    @GetMapping("/predictable")
+    public ResponseEntity<List<PredictableGameDTO>> getPredictableGames(
+            @RequestParam String from,
+            @RequestParam String to) {
+
+        return ResponseEntity.ok(
+                gameService.getPredictableGames(from, to)
+        );
     }
 
 }

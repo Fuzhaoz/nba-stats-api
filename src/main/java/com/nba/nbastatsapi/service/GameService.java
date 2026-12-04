@@ -10,7 +10,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
-
+import com.nba.nbastatsapi.dto.PredictableGameDTO;
+import com.nba.nbastatsapi.repository.GameOddsRepository;
+import com.nba.nbastatsapi.entity.GameOdds;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -29,6 +33,11 @@ public class GameService {
     private final GameRepository gameRepository;
     private final TeamRepository teamRepository;
     private final SeasonService seasonService;
+    // Check prediction eligibility
+    private final PredictionService predictionService;
+
+    // Retrieve stored game spreads
+    private final GameOddsRepository gameOddsRepository;
 
     public String syncGames() {
 
@@ -405,6 +414,48 @@ public class GameService {
                 .stream()
                 .map(this::convertGameDTO)
                 .toList();
+    }
+
+    public List<PredictableGameDTO> getPredictableGames(
+            String from, String to) {
+
+        // Retrieve games within the requested time range
+        List<Game> games =
+                gameRepository.findGamesByDatetimeRange(from, to);
+
+        // Store games available for prediction
+        List<PredictableGameDTO> predictableGames =
+                new ArrayList<>();
+
+        for (Game game : games) {
+
+
+            // Skip games that are closed for prediction
+            if (!predictionService.isPredictionOpen(game)) {
+                continue;
+            }
+
+            // Retrieve the home team's spread
+            BigDecimal spreadHome = gameOddsRepository
+                    .findFirstByGameOrderByIdAsc(game)
+                    .map(GameOdds::getSpreadHome)
+                    .orElse(null);
+
+            // Skip games without spread data
+            if (spreadHome == null) {
+                continue;
+            }
+            // Convert the game entity into a DTO
+            GameDTO gameDTO = convertGameDTO(game);
+
+            // Combine game information and spread
+            PredictableGameDTO predictableGame =
+                    new PredictableGameDTO(gameDTO, spreadHome);
+
+            // Add the eligible game to the result list
+            predictableGames.add(predictableGame);
+        }
+        return predictableGames;
     }
 
 }

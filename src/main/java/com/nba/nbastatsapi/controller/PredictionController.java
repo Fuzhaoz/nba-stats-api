@@ -11,7 +11,8 @@ import com.nba.nbastatsapi.entity.User;
 import com.nba.nbastatsapi.repository.GameRepository;
 import com.nba.nbastatsapi.repository.UserRepository;
 import com.nba.nbastatsapi.service.PredictionService;
-
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -57,6 +58,31 @@ public class PredictionController {
         );
     }
 
+    // Cancel the logged-in user's prediction for a game.
+    @DeleteMapping("/me/game/{gameId}")
+    public ResponseEntity<Void> cancelPrediction(
+            @PathVariable Long gameId,
+            Authentication authentication) {
+
+        String email = authentication.getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found"));
+
+        Game game = gameRepository.findById(gameId)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Game not found"
+                        ));
+
+        predictionService.cancelPrediction(user, game);
+
+        return ResponseEntity.noContent().build();
+    }
+
+
     // Get prediction history for the logged-in user
     @GetMapping("/me")
     public ResponseEntity<List<PredictionResponse>> getMyPredictions(
@@ -73,6 +99,26 @@ public class PredictionController {
 
         return ResponseEntity.ok(predictions);
     }
+
+    // Get the logged-in user's prediction for a specific game
+    @GetMapping("/me/game/{gameId}")
+    public ResponseEntity<PredictionResponse> getMyPredictionByGame(
+            @PathVariable Long gameId,
+            Authentication authentication) {
+
+        String email = authentication.getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found"));
+
+        return predictionService
+                .getMyPredictionByGame(user, gameId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() ->
+                        ResponseEntity.noContent().build());
+    }
+
 
     // Get prediction statistics for the logged-in user
     @GetMapping("/me/stats")
