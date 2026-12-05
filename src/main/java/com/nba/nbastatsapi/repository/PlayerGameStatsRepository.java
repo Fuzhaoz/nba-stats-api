@@ -54,7 +54,7 @@ public interface PlayerGameStatsRepository
             WHERE s.player_id = :playerId
                               AND g.season = :season
                               AND g.status = 'Final'
-                              AND g.postseason = false
+                             AND g.season_type = 'REGULAR'
       AND s.minutes ~ '^[0-9]+:[0-5][0-9]$'
       AND (
           split_part(s.minutes, ':', 1)::integer * 60
@@ -77,7 +77,7 @@ public interface PlayerGameStatsRepository
             WHERE s.player.id = :playerId
                               AND g.season = :season
                               AND g.status = 'Final'
-                              AND g.postseason = false
+                              AND g.seasonType = com.nba.nbastatsapi.entity.SeasonType.REGULAR
     ORDER BY g.date DESC, g.id DESC
     """)
     List<PlayerGameStats> findPlayerGameLogs(
@@ -117,7 +117,7 @@ public interface PlayerGameStatsRepository
             WHERE s.team_id = :teamId
                               AND g.season = :season
                               AND g.status = 'Final'
-                              AND g.postseason = false
+                              AND g.season_type = 'REGULAR'
       AND s.minutes ~ '^[0-9]+:[0-5][0-9]$'
       AND (
           split_part(s.minutes, ':', 1)::integer * 60

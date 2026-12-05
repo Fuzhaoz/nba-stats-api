@@ -1,5 +1,6 @@
 package com.nba.nbastatsapi.dto;
 
+import com.nba.nbastatsapi.entity.SeasonType;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -15,7 +16,9 @@ public class GameDTO {
     private Integer period;
     private String time;
     private Boolean postseason;
-
+    // Game classification and NBA Cup stage
+    private SeasonType seasonType;
+    private String istStage;
 
     private String homeTeamName;
     private String homeTeamAbbreviation;

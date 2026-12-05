@@ -3,6 +3,7 @@ package com.nba.nbastatsapi.service;
 import com.nba.nbastatsapi.dto.GameDTO;
 import com.nba.nbastatsapi.ecxeption.ResourceNotFoundException;
 import com.nba.nbastatsapi.entity.Game;
+import com.nba.nbastatsapi.entity.SeasonType;
 import com.nba.nbastatsapi.entity.Team;
 import com.nba.nbastatsapi.repository.GameRepository;
 import com.nba.nbastatsapi.repository.TeamRepository;
@@ -39,9 +40,23 @@ public class GameService {
     // Retrieve stored game spreads
     private final GameOddsRepository gameOddsRepository;
 
-    public String syncGames() {
 
+    // Synchronize all supported game types for the current season
+    public String syncGames() {
         int season = seasonService.getCurrentSeason();
+        int totalGames = 0;
+
+        totalGames += syncGamesBySeasonType(season, SeasonType.REGULAR);
+        totalGames += syncGamesBySeasonType(season, SeasonType.IST);
+        totalGames += syncGamesBySeasonType(season, SeasonType.PLAY_IN);
+        totalGames += syncGamesBySeasonType(season, SeasonType.PLAYOFFS);
+
+        return "Season " + season + " sync complete! Total games: " + totalGames;
+    }
+
+
+    // Synchronize games for a specific season and season type
+    private int syncGamesBySeasonType(int season, SeasonType seasonType) {
         Integer cursor = null;
         int totalGames = 0;
 
@@ -53,6 +68,7 @@ public class GameService {
                         var builder = uriBuilder
                                 .path("/games")
                                 .queryParam("seasons[]", season)
+                                .queryParam("season_type", seasonType.getApiValue())
                                 .queryParam("per_page", 100);
 
                         if (currentCursor != null) {
@@ -75,7 +91,7 @@ public class GameService {
             }
 
             for (Map gameData : games) {
-                saveGame(gameData);
+                saveGame(gameData, seasonType);
             }
 
             totalGames += games.size();
@@ -92,11 +108,16 @@ public class GameService {
 
         } while (cursor != null);
 
-        return "Season " + season
-                + " sync complete! Total games: " + totalGames;
+        return totalGames;
     }
 
+    // Save a game without changing its season type
     private void saveGame(Map gameData) {
+        saveGame(gameData, null);
+    }
+
+    // Save a game with an optional season type
+    private void saveGame(Map gameData, SeasonType seasonType) {
         Integer apiId = (Integer) gameData.get("id");
         Game game = gameRepository.findByGameIdFromApi(apiId)
                 .orElse(new Game());
@@ -112,7 +133,12 @@ public class GameService {
         game.setHomeTeamScore((Integer) gameData.get("home_team_score"));
         game.setVisitorTeamScore((Integer) gameData.get("visitor_team_score"));
         game.setDatetime((String) gameData.get("datetime"));
-
+        game.setIstStage((String) gameData.get("ist_stage"));
+        // Update season type only when explicitly provided
+        if (seasonType != null) {
+            game.setSeasonType(seasonType);
+        }
+        game.setStatusState((String) gameData.get("status_state"));
         game.setHomeQ1((Integer) gameData.get("home_q1"));
         game.setHomeQ2((Integer) gameData.get("home_q2"));
         game.setHomeQ3((Integer) gameData.get("home_q3"));
@@ -155,6 +181,8 @@ public class GameService {
                 .period(game.getPeriod())
                 .time(game.getTime())
                 .postseason(game.getPostseason())
+                .seasonType(game.getSeasonType())
+                .istStage(game.getIstStage())
                 .homeTeamName(homeTeam != null ? homeTeam.getName() : null)
                 .homeTeamAbbreviation(homeTeam  != null ? homeTeam .getAbbreviation() : null)
                 .homeTeamScore(game.getHomeTeamScore())
@@ -393,14 +421,69 @@ public class GameService {
         return games.size();
     }
 
-    public void refreshRecentGames() {
-
+    // Synchronize recent and upcoming schedules
+    public int syncSchedule() {
         LocalDate today = seasonService.getNbaToday();
 
-        // Refresh today's schedule and recover unfinished games
-        syncGamesByDate(today);
-        syncGamesByDate(today.minusDays(1));
+        return syncGamesByDateRange(
+                today.minusDays(1),
+                today.plusDays(10)
+        );
     }
+
+    // Synchronize all supported game types within a date range
+    public int syncGamesByDateRange(
+            LocalDate startDate,
+            LocalDate endDate) {
+
+        int totalGames = 0;
+
+        totalGames += syncScheduleBySeasonType(startDate, endDate, SeasonType.REGULAR);
+        totalGames += syncScheduleBySeasonType(startDate, endDate, SeasonType.IST);
+        totalGames += syncScheduleBySeasonType(startDate, endDate, SeasonType.PLAY_IN);
+        totalGames += syncScheduleBySeasonType(startDate, endDate, SeasonType.PLAYOFFS);
+
+        return totalGames;
+    }
+
+    // Synchronize recent and upcoming game schedules
+    // Synchronize a date range for a specific season type
+    private int syncScheduleBySeasonType(
+            LocalDate startDate,
+            LocalDate endDate,
+            SeasonType seasonType) {
+
+        // Fetch games within the schedule window
+        Map response = restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/games")
+                        .queryParam("start_date", startDate.toString())
+                        .queryParam("end_date", endDate.toString())
+                        .queryParam("season_type", seasonType.getApiValue())
+                        .queryParam("per_page", 100)
+                        .build())
+                .retrieve()
+                .body(Map.class);
+
+        // Validate the API response
+        if (response == null || response.get("data") == null) {
+            throw new IllegalStateException(
+                    "Failed to fetch games from "
+                            + startDate + " to " + endDate
+            );
+        }
+
+        // Extract and save games
+        List<Map> games = (List<Map>) response.get("data");
+
+        for (Map gameData : games) {
+            saveGame(gameData, seasonType);
+        }
+
+        return games.size();
+    }
+
+
 
     public List<GameDTO> getTeamGames(Long teamId, Integer season) {
         teamRepository.findById(teamId)
