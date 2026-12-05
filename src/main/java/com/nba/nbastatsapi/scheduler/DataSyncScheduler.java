@@ -41,12 +41,6 @@ public class DataSyncScheduler {
         // Backfill missing games from previous dates
         backfillService.backfillGames();
 
-// Refresh recent games and detect schedule changes
-        try {
-            gameService.refreshRecentGames();
-        } catch (Exception e) {
-            log.error("Recent games refresh failed", e);
-        }
         // 3. Sync odds after games exist
         try {
             log.info("Starting NBA odds sync...");
@@ -90,6 +84,18 @@ public class DataSyncScheduler {
     }
 
 
+    // Synchronize schedules every six hours
+    @Scheduled(cron = "0 0 */6 * * *", zone = "America/New_York")
+    public void syncGameSchedule() {
+        try {
+            int syncedGames = gameService.syncSchedule();
+
+            log.info("Schedule sync completed. Games synced: {}", syncedGames);
+
+        } catch (Exception e) {
+            log.error("Schedule sync failed", e);
+        }
+    }
 
     @Scheduled(cron = "0 5,35 * * * *", zone = "America/New_York")
     public void scheduledStandingsSync() {

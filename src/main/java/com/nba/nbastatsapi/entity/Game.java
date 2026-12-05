@@ -26,6 +26,14 @@ public class Game {
     private Integer period;
     private String time;
     private Boolean postseason;
+    @Enumerated(EnumType.STRING)
+    private SeasonType seasonType;
+
+    // NBA Cup competition stage
+    private String istStage;
+
+    // Game status returned by the external API
+    private String statusState;
     private Boolean postponed;
     private Integer homeTeamScore;
     private Integer visitorTeamScore;

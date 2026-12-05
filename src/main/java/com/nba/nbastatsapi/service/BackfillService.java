@@ -42,7 +42,9 @@ public class BackfillService {
 
         // Refresh recent games on application startup
         try {
-            gameService.refreshRecentGames();
+            int syncedGames = gameService.syncSchedule();
+
+            log.info("Startup schedule sync completed. Games synced: {}", syncedGames);
         } catch (Exception e) {
             log.error("Startup games refresh failed", e);
         }
@@ -65,7 +67,7 @@ public class BackfillService {
 
         while (!date.isAfter(lastCompletedDay)) {
 
-            gameService.syncGamesByDate(date);
+            gameService.syncGamesByDateRange(date, date);
 
             SyncStatus status = new SyncStatus();
             status.setSyncKey(GAMES_SYNC_KEY);

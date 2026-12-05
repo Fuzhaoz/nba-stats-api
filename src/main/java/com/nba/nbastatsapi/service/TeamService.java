@@ -124,7 +124,6 @@ public class TeamService {
                 .filter(g -> g.getSeason() != null
                         && g.getSeason() == season
                         && "Final".equals(g.getStatus())
-                        && Boolean.FALSE.equals(g.getPostseason())
                         && g.getHomeTeamScore() != null
                         && g.getVisitorTeamScore() != null)
                 .sorted(Comparator.comparing(
