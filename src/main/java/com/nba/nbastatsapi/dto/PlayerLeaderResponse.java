@@ -8,9 +8,12 @@ import lombok.Getter;
 @AllArgsConstructor
 public class PlayerLeaderResponse {
 
-    private Integer playerId;
+    private Long playerId;
     private String fullName;
     private Integer rank;
     private Double value;
     private Integer gamesPlayed;
+    // Player headshot and team abbreviation
+    private String imageUrl;
+    private String teamAbbreviation;
 }

@@ -24,7 +24,7 @@ public class PlayerLeaderSyncService {
     private final SeasonService seasonService;
     private final PlayerRepository playerRepository;
     private final PlayerLeaderRepository playerLeaderRepository;
-
+    private final PlayerService playerService;
 
     public List<PlayerLeaderApiResponse.LeaderData> getPlayerLeaders(
             String statType
@@ -154,12 +154,22 @@ public class PlayerLeaderSyncService {
                     String fullName = player.getFirstName()
                             + " " + player.getLastName();
 
+                    // Get the player's headshot URL
+                    String imageUrl = playerService.getPlayerImageUrl(player);
+
+// Get the player's current team abbreviation
+                    String teamAbbreviation = player.getTeam() != null
+                            ? player.getTeam().getAbbreviation()
+                            : null;
+
                     return new PlayerLeaderResponse(
-                            player.getPlayerIdFromApi(),
+                            player.getId(),
                             fullName,
                             leader.getRank(),
                             leader.getValue(),
-                            leader.getGamesPlayed()
+                            leader.getGamesPlayed(),
+                            imageUrl,
+                            teamAbbreviation
                     );
                 })
                 .toList();
