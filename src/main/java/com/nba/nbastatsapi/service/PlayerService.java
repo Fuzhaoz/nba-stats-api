@@ -141,13 +141,12 @@ public class PlayerService {
         playerRepository.save(player);
 
     }
+    // Generate the player's official NBA headshot URL
+    public String getPlayerImageUrl(Player player) {
 
-    private PlayerDTO convertToDTO(Player player) {
-
-        // Get the official NBA player ID from the database
         Integer nbaPlayerId = player.getNbaPlayerId();
 
-        // Look up the NBA ID if it is not stored in the database
+        // Look up the NBA ID if it is missing
         if (nbaPlayerId == null) {
             nbaPlayerId = nbaPlayerLookupService.findNbaPlayerId(
                     player.getFirstName(),
@@ -155,11 +154,15 @@ public class PlayerService {
             );
         }
 
-        // Generate the official NBA player headshot URL
-        String imageUrl = nbaPlayerId != null
+        // Return null when no matching NBA ID is available
+        return nbaPlayerId != null
                 ? "https://cdn.nba.com/headshots/nba/latest/260x190/"
                 + nbaPlayerId + ".png"
                 : null;
+    }
+    private PlayerDTO convertToDTO(Player player) {
+
+        String imageUrl = getPlayerImageUrl(player);
 
         return PlayerDTO.builder()
                 .playerId(player.getId())
