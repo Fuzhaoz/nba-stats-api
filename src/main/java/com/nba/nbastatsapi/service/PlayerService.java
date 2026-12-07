@@ -160,7 +160,7 @@ public class PlayerService {
                 + nbaPlayerId + ".png"
                 : null;
     }
-    private PlayerDTO convertToDTO(Player player) {
+    public PlayerDTO convertToDTO(Player player) {
 
         String imageUrl = getPlayerImageUrl(player);
 

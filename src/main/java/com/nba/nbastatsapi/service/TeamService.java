@@ -178,19 +178,26 @@ public class TeamService {
     }
 
 
+
+    // Retrieve all NBA teams
     public List<TeamDTO> getAllTeams() {
-        return teamRepository.findByConferenceIn(List.of("East", "West"))
+        return teamRepository
+                .findByConferenceIn(List.of("East", "West"))
                 .stream()
-                .map(team -> TeamDTO.builder()
-                        .name(team.getName())
-                        .teamId(team.getId())
-                        .fullName(team.getFullName())
-                        .abbreviation(team.getAbbreviation())
-                        .city(team.getCity())
-                        .conference(team.getConference())
-                        .division(team.getDivision())
-                        .build())
+                .map(this::convertToDTO)
                 .toList();
+    }
+    // Convert a Team entity into a TeamDTO
+    public TeamDTO convertToDTO(Team team) {
+        return TeamDTO.builder()
+                .name(team.getName())
+                .teamId(team.getId())
+                .fullName(team.getFullName())
+                .abbreviation(team.getAbbreviation())
+                .city(team.getCity())
+                .conference(team.getConference())
+                .division(team.getDivision())
+                .build();
     }
 
     public TeamRecordDTO getTeamRecord(Long teamId, int season) {
