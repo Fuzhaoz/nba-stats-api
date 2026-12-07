@@ -52,6 +52,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/api/predictions/me",
                                 "/api/predictions/me/**").authenticated()
+                        // Protected favorite endpoints
+                        .requestMatchers("/api/favorites/**").authenticated()
 
                         .requestMatchers(HttpMethod.GET,
                                 "/api/**").permitAll()
