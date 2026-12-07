@@ -3,6 +3,7 @@ package com.nba.nbastatsapi.dto;
 import lombok.Builder;
 import lombok.Getter;
 import java.math.BigDecimal;
+import java.util.List;
 
 @Getter
 @Builder
@@ -15,4 +16,8 @@ public class GameDetailDTO {
     private BigDecimal spreadHome;
 
     private boolean predictionOpen;
+
+    private List<PlayerInjuryDTO> homeInjuries;
+
+    private List<PlayerInjuryDTO> visitorInjuries;
 }

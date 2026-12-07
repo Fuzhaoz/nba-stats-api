@@ -12,6 +12,8 @@ import com.nba.nbastatsapi.dto.GameMatchupDTO;
 import com.nba.nbastatsapi.entity.GameOdds;
 import java.math.BigDecimal;
 import java.time.Instant;
+import com.nba.nbastatsapi.dto.PlayerInjuryDTO;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +24,7 @@ public class GameDetailService {
     private final GameService gameService;
     private final MatchupService matchupService;
     private final PredictionService predictionService;
+    private final PlayerInjuryQueryService playerInjuryQueryService;
 
     public GameDetailDTO getGameDetail(Long gameId) {
 
@@ -42,7 +45,15 @@ public class GameDetailService {
 
         GameMatchupDTO matchup = null;
         BigDecimal spreadHome = null;
+        List<PlayerInjuryDTO> homeInjuries = List.of();
+        List<PlayerInjuryDTO> visitorInjuries = List.of();
 
+        // Retrieve injury reports for both teams
+        homeInjuries = playerInjuryQueryService
+                .getInjuriesByTeam(game.getHomeTeam().getId());
+
+        visitorInjuries = playerInjuryQueryService
+                .getInjuriesByTeam(game.getVisitorTeam().getId());
         if (upcoming) {
 
             // Retrieve the matchup analysis
@@ -71,6 +82,8 @@ public class GameDetailService {
                 .matchup(matchup)
                 .spreadHome(spreadHome)
                 .predictionOpen(predictionOpen)
+                .homeInjuries(homeInjuries)
+                .visitorInjuries(visitorInjuries)
                 .build();
     }
 
