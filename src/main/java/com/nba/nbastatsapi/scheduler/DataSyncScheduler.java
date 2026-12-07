@@ -24,7 +24,7 @@ public class DataSyncScheduler {
     private final OddsService oddsService;
     private final PlayerLeaderSyncService playerLeaderSyncService;
     private final LiveBoxScoreService liveBoxScoreService;
-
+    private final PlayerInjurySyncService playerInjurySyncService;
 
     @Scheduled(cron = "0 0 2 * * *")
     public void syncTeams() {
@@ -167,6 +167,22 @@ public class DataSyncScheduler {
         }
 
         log.info("Player leaders scheduled sync finished.");
+    }
+
+    // Synchronize player injury reports every 15 minutes
+    @Scheduled(cron = "0 2 * * * *", zone = "America/New_York")
+    public void scheduledPlayerInjurySync() {
+
+        log.info("Starting player injury sync...");
+
+        try {
+            playerInjurySyncService.syncPlayerInjuries();
+
+            log.info("Player injury sync completed.");
+
+        } catch (Exception e) {
+            log.error("Player injury sync failed", e);
+        }
     }
 
 }
