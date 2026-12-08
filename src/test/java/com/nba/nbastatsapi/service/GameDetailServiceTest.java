@@ -6,6 +6,8 @@ import com.nba.nbastatsapi.dto.GameDetailDTO;
 import com.nba.nbastatsapi.entity.Game;
 import com.nba.nbastatsapi.repository.GameRepository;
 import com.nba.nbastatsapi.repository.GameOddsRepository;
+import com.nba.nbastatsapi.entity.Team;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,21 +41,36 @@ class GameDetailServiceTest {
 
     @Mock
     private PredictionService predictionService;
+    @Mock
+    private PlayerInjuryQueryService playerInjuryQueryService;
 
     @InjectMocks
     private GameDetailService gameDetailService;
 
     private Game game;
 
+    // Prepare a game with both teams for each test.
     @BeforeEach
     void setUp() {
+
+        Team homeTeam = new Team();
+        homeTeam.setId(2L);
+
+        Team visitorTeam = new Team();
+        visitorTeam.setId(22L);
+
         game = new Game();
         game.setId(1496L);
+
+        game.setHomeTeam(homeTeam);
+        game.setVisitorTeam(visitorTeam);
+
         game.setDatetime(
                 Instant.now()
                         .plus(1, ChronoUnit.DAYS)
                         .toString()
         );
+
         game.setPeriod(0);
         game.setStatus("Upcoming");
     }
@@ -77,6 +94,12 @@ class GameDetailServiceTest {
 
         when(gameService.getGameById(1496L))
                 .thenReturn(gameDTO);
+        // Simulate empty injury reports for both teams.
+        when(playerInjuryQueryService.getInjuriesByTeam(2L))
+                .thenReturn(List.of());
+
+        when(playerInjuryQueryService.getInjuriesByTeam(22L))
+                .thenReturn(List.of());
 
         // Act
         GameDetailDTO result =
@@ -87,7 +110,8 @@ class GameDetailServiceTest {
         assertSame(gameDTO, result.getGame());
         assertNull(result.getMatchup());
         assertNull(result.getSpreadHome());
-
+        assertTrue(result.getHomeInjuries().isEmpty());
+        assertTrue(result.getVisitorInjuries().isEmpty());
         verifyNoInteractions(
                 matchupService,
                 gameOddsRepository

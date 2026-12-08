@@ -46,6 +46,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
 
+                        // Allow public access to the application health endpoint.
+                        .requestMatchers(HttpMethod.GET,
+                                "/actuator/health").permitAll()
+
                         .requestMatchers(HttpMethod.GET,
                                 "/api/users/me").authenticated()
 
