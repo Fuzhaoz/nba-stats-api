@@ -64,7 +64,7 @@ https://github.com/Fuzhaoz/nba-stats-frontend
 | Spring Web MVC | REST API development |
 | Spring Data JPA | Repository and data access layer |
 | Hibernate | Object-relational mapping |
-| PostgreSQL | Relational data storage |
+| PostgreSQL 17 | Relational data storage |
 | Spring Security | Authentication and authorisation |
 | JWT | Stateless user authentication |
 | RestClient | External HTTP API integration |
@@ -74,6 +74,8 @@ https://github.com/Fuzhaoz/nba-stats-frontend
 | Mockito | Dependency mocking and isolated testing |
 | Maven | Dependency management and application build |
 | Docker | Application containerisation |
+| Docker Compose | Multi-container application management |
+| Flyway | Versioned database schema migrations |
 | OpenAPI / Swagger | API documentation |
 
 ## Application Architecture
@@ -247,6 +249,24 @@ the management endpoint configuration.
 Detailed internal health information is not publicly
 exposed.
 
+### Database Schema Management
+
+Flyway manages schema changes through versioned SQL migrations. Hibernate validates the schema against entity mappings instead of automatically modifying it at runtime.
+
+The initial migration was tested against a new database. Existing development data was backed up before the original database was baselined at version 1.
+
+### Containerisation and Data Persistence
+
+A multi-stage Docker build separates the Maven build environment from the Java runtime. Docker Compose manages the backend and PostgreSQL containers on a dedicated network. The database port is not published to the host.
+
+An external Docker volume preserves PostgreSQL data across container recreations.
+
+### Data Migration
+
+Existing NBA data was exported using pg_dump and restored into the containerised PostgreSQL database using pg_restore. The migration transferred 15,515 records across ten tables, retaining foreign key constraints and restoring sequence states. Row counts, sequence states and Flyway history were checked after restoration.
+
+Existing user accounts, predictions, favourites and the source Flyway history were excluded from the migration.
+
 ## Database
 
 PostgreSQL is used as the primary relational database.
@@ -267,16 +287,19 @@ The main application domains include:
 
 Entity relationships are managed through JPA and Hibernate.
 
-Database schema version management with Flyway is
-currently being introduced as part of production
-deployment preparation.
+Database schema changes are managed through Flyway migrations in
+`src/main/resources/db/migration`.
+
+`V1__initial_schema.sql` establishes the initial schema, including tables and database constraints. Hibernate validates the schema at startup. Future schema changes should be introduced through new versioned migrations rather than editing an applied migration.
+
+For an existing database without Flyway history, verify schema compatibility and create a backup before performing a deliberate baseline. Automatic baselining is disabled.
 
 ## Getting Started
 
 ### Prerequisites
 
 - Java 17
-- PostgreSQL
+- PostgreSQL 17
 - Git
 - A BALLDONTLIE API key with access to the required endpoints
 
@@ -315,6 +338,8 @@ variables.
 | API_KEY | BALLDONTLIE API key |
 | CORS_ALLOWED_ORIGINS | Allowed frontend origins |
 | SPRING_PROFILES_ACTIVE | Active Spring profile |
+| APP_SCHEDULING_ENABLED | Enable scheduled data synchronisation |
+| APP_STARTUP_SYNC_ENABLED | Enable startup data synchronisation |
 
 Example database URL:
 
@@ -357,9 +382,157 @@ The application runs on port 8080 by default.
 http://localhost:8080
 ```
 
-A newly created database requires initial data
-synchronisation before all basketball data endpoints
-can return meaningful results.
+Flyway initializes the schema of a newly created database at startup. Initial NBA data synchronisation or a compatible data restore is required before all basketball data endpoints can return meaningful results.
+
+## Running with Docker Compose
+
+The backend and PostgreSQL can be run together without installing Java or PostgreSQL locally.
+
+### Prerequisites
+
+- Docker Desktop or Docker Engine with Docker Compose
+- Git
+- BALLDONTLIE API key with access to the required endpoints
+
+Clone the backend repository and run the following commands from its root directory.
+
+### 1. Configure Environment Variables
+
+Windows PowerShell:
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+Copy-Item .env.postgres.example .env.postgres
+```
+
+macOS / Linux:
+
+```bash
+cp .env.docker.example .env.docker
+cp .env.postgres.example .env.postgres
+```
+
+Replace the placeholder credentials with your own values. Ensure `DB_PASSWORD` matches `POSTGRES_PASSWORD`, and configure a secure JWT signing secret and valid API key. Do not commit the actual environment files.
+
+The default Docker database connection is:
+
+```text
+jdbc:postgresql://courtside-db:5432/nba_stats_docker
+```
+
+### 2. Create Docker Resources
+
+Create the external network and volume once, if they do not already exist:
+
+```bash
+docker network create courtside-network
+docker volume create courtside-postgres-data
+```
+
+### 3. Build and Start
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail 100 backend
+```
+
+The backend is available at `http://localhost:9090`.
+
+### 4. Verify Application Health
+
+```http
+GET http://localhost:9090/actuator/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "UP"
+}
+```
+
+### 5. Database Initialisation
+
+Flyway initializes the schema when the backend starts against a new database. A fresh installation does not include the existing NBA dataset or user accounts.
+
+Scheduled synchronisation and startup synchronisation are disabled in the Docker environment templates to avoid unnecessary external API usage. NBA data can be populated through supported synchronisation operations or restored from a compatible backup. Review API access and usage limits before enabling synchronisation.
+
+PostgreSQL initialization variables apply when the data directory is first initialized. Changing these variables does not reset credentials or recreate an existing database in the volume.
+
+### 6. Connect the Frontend
+
+Clone the frontend repository separately:
+
+```bash
+git clone https://github.com/Fuzhaoz/nba-stats-frontend.git
+cd nba-stats-frontend
+```
+
+Create or update `.env.local`:
+
+```properties
+VITE_API_BASE_URL=http://localhost:9090
+```
+
+Install dependencies and start Vite:
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`. Restart Vite after changing its environment variables.
+
+### 7. Stop or Remove Containers
+
+Stop the services:
+
+```bash
+docker compose stop
+```
+
+Remove the containers while retaining the external network and volume:
+
+```bash
+docker compose down
+```
+
+Recreate the containers using the existing image:
+
+```bash
+docker compose up -d --no-build
+```
+
+Do not manually remove the database volume unless permanent data deletion is intended. A volume provides persistence, not a substitute for database backups.
+
+### Docker Architecture
+
+```mermaid
+flowchart TD
+    A["React Frontend :5173"]
+    subgraph Docker Compose
+        B["Spring Boot Backend :8080"]
+        C[("PostgreSQL :5432")]
+        D[("Persistent Volume")]
+        B -->|JDBC| C
+        C --- D
+    end
+    A -->|HTTP localhost:9090| B
+    B --> E[BALLDONTLIE API]
+```
+
+| Component | Configuration |
+|---|---|
+| Backend container | courtside-backend |
+| Database container | courtside-db |
+| Backend host port | 9090 (loopback only) |
+| Backend container port | 8080 |
+| PostgreSQL internal port | 5432 |
+| Database | nba_stats_docker |
+| Docker network | courtside-network |
+| Persistent volume | courtside-postgres-data |
 
 ## API Examples
 
@@ -460,25 +633,34 @@ building a container image of the backend application.
 
 ## Deployment Status
 
-Production deployment is currently in progress.
+Local Docker integration has been completed. Cloud deployment is in preparation.
 
-The planned deployment includes:
+### Completed
 
-- Flyway database migrations
-- Docker-based application deployment
-- AWS infrastructure
+- Spring Profiles and externalised environment configuration
+- Spring Boot Actuator health endpoint
+- Flyway migrations and Hibernate schema validation
+- Multi-stage Docker image build and Docker Compose integration
+- Docker networking and persistent database storage
+- Database backup, restoration and migration verification
+- Local frontend and backend integration
+- Manual API, authentication and application functionality testing
+
+### Planned
+
+- Container image registry
+- AWS infrastructure and cost management
+- Production backend deployment
 - HTTPS and reverse proxy configuration
+- Frontend hosting
 - GitHub Actions CI/CD
-- Application health verification
-- Production logging and security configuration
-
-Deployment instructions and infrastructure documentation
-will be added once the production environment has been
-configured and verified.
+- Production monitoring, backups and security configuration
 
 ## Roadmap
 
-- Production deployment and database migrations
+- AWS production deployment
+- Automated CI/CD pipeline
+- Production monitoring and logging
 - Advanced player and team analytics
 - Recent player and team performance analysis
 - MVP power rankings

@@ -1,0 +1,28 @@
+# Git files
+.git
+.gitignore
+
+# IDE files
+.idea
+.vscode
+*.iml
+
+# Maven build output
+target
+
+# Environment variables
+.env
+.env.*
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.jks
+
+# Database backups
+*.backup
+*.dump
+
+# Log files
+*.log

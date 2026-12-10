@@ -38,10 +38,16 @@ http-client.env.json
 # Local HTTP testing requests
 test.http
 
-# Environment variables and secrets
+# Environment variables
 .env
 .env.*
 !.env.example
+!.env.docker.example
+!.env.postgres.example
+
+# Database backups
+*.backup
+*.dump
 
 # Private keys and certificates
 *.pem
