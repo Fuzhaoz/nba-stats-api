@@ -11,7 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
-
+import org.springframework.beans.factory.annotation.Value;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -32,10 +32,17 @@ public class BackfillService {
     private final BoxScoreService boxScoreService;
     private final PlayerGameStatsRepository statsRepository;
     private final SeasonService seasonService;
+    @Value("${app.startup-sync.enabled}")
+    private boolean startupSyncEnabled;
 
-
+    // Synchronise missing NBA games on application startup when enabled.
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
+
+        if (!startupSyncEnabled) {
+            log.info("Startup data synchronisation is disabled.");
+            return;
+        }
 
         log.info("Spring Boot started. Checking missing NBA games...");
         backfillGames();
