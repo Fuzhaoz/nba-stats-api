@@ -1,85 +1,59 @@
-name: Java CI/CD
+name: Backend CI
 
+# Trigger CI on branch pushes and pull requests to master
 on:
   push:
     branches:
       - master
+      - 'feature/**'
+      - 'fix/**'
   pull_request:
     branches:
       - master
+  workflow_dispatch:
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
+      # Download repository source code
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
+      # Configure Java and cache Maven dependencies
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
+          cache: maven
 
-      - name: Grant execute permission for Maven wrapper
+      # Make Maven Wrapper executable on Linux
+      - name: Grant execute permission
         run: chmod +x mvnw
 
-      - name: Run tests
-        run: ./mvnw clean test
+      # Run unit tests and package the application
+      - name: Test and build
+        run: ./mvnw clean verify
         env:
+          SPRING_PROFILES_ACTIVE: dev
           DB_URL: jdbc:postgresql://localhost:5432/test
           DB_USERNAME: test
           DB_PASSWORD: test
+          JWT_SECRET: ci-only-dummy-secret-not-for-production
           API_KEY: dummy-key
+          APP_SCHEDULING_ENABLED: 'false'
+          APP_STARTUP_SYNC_ENABLED: 'false'
 
-      - name: Build jar
-        run: ./mvnw clean package -DskipTests
-
-  docker:
-    runs-on: ubuntu-latest
-    needs: build-and-test
-    if: ${{ false }}
-    steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@v3
+      # Save test reports for debugging
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v5
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: tonyfu0712/nba-stats-api:latest
-
-  deploy:
-    runs-on: ubuntu-latest
-    needs: docker
-    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
-
-    steps:
-      - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            docker pull tonyfu0712/nba-stats-api:latest
-            docker stop nba-stats || true
-            docker rm nba-stats || true
-            docker run -d \
-              --name nba-stats \
-              --restart always \
-              -p 8080:8080 \
-              -e DB_URL=${{ secrets.DB_URL }} \
-              -e DB_USERNAME=${{ secrets.DB_USERNAME }} \
-              -e DB_PASSWORD=${{ secrets.DB_PASSWORD }} \
-              -e API_KEY=${{ secrets.API_KEY }} \
-              -e JWT_SECRET=${{ secrets.JWT_SECRET }} \
-              tonyfu0712/nba-stats-api:latest
+          name: backend-test-reports
+          path: target/surefire-reports/
+          retention-days: 7
