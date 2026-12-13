@@ -1,17 +1,16 @@
 name: Backend CI
 
-# Trigger CI on pull requests and pushes to master
+# Trigger CI on branch pushes and pull requests to master
 on:
   push:
     branches:
       - master
-        - 'feature/**'
-        - 'fix/**'
+      - 'feature/**'
+      - 'fix/**'
   pull_request:
     branches:
       - master
   workflow_dispatch:
-
 permissions:
   contents: read
 
