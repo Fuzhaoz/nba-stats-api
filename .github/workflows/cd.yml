@@ -1,0 +1,116 @@
+name: Backend CD
+
+# Trigger after Backend CI completes on master
+on:
+  workflow_run:
+    workflows: ["Backend CI"]
+    types:
+      - completed
+    branches:
+      - master
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-and-push:
+    # Publish images only after successful CI runs on master
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'master' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # Ensure the CI artifact belongs to the latest master commit
+      - name: Verify latest master commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          MASTER_SHA=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq '.object.sha')
+
+          echo "CI commit: $CI_SHA"
+          echo "Latest master commit: $MASTER_SHA"
+
+          if [ "$CI_SHA" != "$MASTER_SHA" ]; then
+            echo "Outdated CI run. Deployment aborted."
+            exit 1
+          fi
+
+          echo "Commit verified."
+
+      # Checkout the exact commit verified by CI
+      - name: Checkout source code
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      # Download the application artifact from the successful CI run
+      - name: Download backend artifact
+        uses: actions/download-artifact@v6
+        with:
+          name: backend-jar
+          path: artifacts/
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      # Prepare the verified JAR for Docker image construction
+      - name: Prepare Docker build context
+        shell: bash
+        run: |
+          shopt -s nullglob
+          jars=(artifacts/*.jar)
+
+          if [ "${#jars[@]}" -ne 1 ]; then
+            echo "Expected exactly one JAR file."
+            exit 1
+          fi
+
+          mkdir -p deploy-context
+          cp "${jars[0]}" deploy-context/app.jar
+
+          ls -lh deploy-context/
+
+      # Generate an image tag from the verified commit SHA
+      - name: Generate image tag
+        id: image
+        env:
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          IMAGE_TAG="sha-${CI_SHA}"
+          IMAGE_URI="tonyfu0712/nba-stats-api:${IMAGE_TAG}"
+
+          echo "tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "uri=$IMAGE_URI" >> "$GITHUB_OUTPUT"
+
+          echo "Docker image: $IMAGE_URI"
+
+      # Build the Docker image using the verified CI artifact
+      - name: Build Docker image
+        env:
+          IMAGE_URI: ${{ steps.image.outputs.uri }}
+        run: |
+          docker build \
+            --file Dockerfile.cd \
+            --tag "$IMAGE_URI" \
+            ./deploy-context
+
+      # Authenticate with Docker Hub using repository secrets
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Publish the versioned Docker image to Docker Hub
+      - name: Push Docker image
+        env:
+          IMAGE_URI: ${{ steps.image.outputs.uri }}
+        run: |
+          docker push "$IMAGE_URI"
