@@ -57,3 +57,11 @@ jobs:
           name: backend-test-reports
           path: target/surefire-reports/
           retention-days: 7
+      # Save the packaged application for deployment
+      - name: Upload application artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: backend-jar
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 7

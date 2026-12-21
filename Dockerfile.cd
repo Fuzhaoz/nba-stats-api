@@ -1,0 +1,14 @@
+# Use Java 17 runtime as the base image
+FROM eclipse-temurin:17-jre
+
+# Set the application working directory
+WORKDIR /app
+
+# Copy the application artifact built by CI
+COPY app.jar app.jar
+
+# Document the application port
+EXPOSE 8080
+
+# Start the Spring Boot application
+ENTRYPOINT ["java", "-jar", "app.jar"]
