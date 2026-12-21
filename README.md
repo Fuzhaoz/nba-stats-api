@@ -1,368 +1,439 @@
-# COURTSIDE — NBA Stats API
 
-COURTSIDE is a full-stack NBA statistics and analytics platform
-designed for basketball fans who want to follow games, explore
-player and team performance, and analyse matchups.
+# COURTSIDE — NBA Analytics Platform
 
-This repository contains the backend application, built with
-Java 17, Spring Boot and PostgreSQL. It integrates data from
-the BALLDONTLIE API, maintains a local database through
-scheduled synchronisation, and provides REST APIs consumed
+[![Backend CI](https://github.com/Fuzhaoz/nba-stats-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Fuzhaoz/nba-stats-api/actions/workflows/ci.yml)
+[![Backend CD](https://github.com/Fuzhaoz/nba-stats-api/actions/workflows/cd.yml/badge.svg)](https://github.com/Fuzhaoz/nba-stats-api/actions/workflows/cd.yml)
+
+**Live Demo:** https://d29v7mdojqhia2.cloudfront.net/
+
+**Frontend Repository:** [nba-stats-frontend](https://github.com/Fuzhaoz/nba-stats-frontend)
+
+## Overview
+
+COURTSIDE is a full-stack NBA analytics platform that combines
+game tracking, player statistics, team performance analysis
+and interactive prediction challenges.
+
+I built this project as a basketball fan interested in
+understanding the game through data, while extending my
+backend engineering experience into modern cloud
+infrastructure and automated software delivery.
+
+The application integrates with the BALLDONTLIE API,
+maintains its own PostgreSQL database through scheduled
+data synchronisation, and provides REST APIs consumed
 by a React and TypeScript frontend.
 
-Frontend repository:
-https://github.com/Fuzhaoz/nba-stats-frontend
+Both applications are deployed on AWS with automated
+CI/CD pipelines using GitHub Actions.
 
-## Features
 
-### Games
+## Screenshots
+
+### Dashboard
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Game and Team Analytics
+
+| Game Analysis | Conference Standings |
+|---|---|
+| ![Game Detail](docs/screenshots/game%20detail.png) | ![Standings](docs/screenshots/standings.png) |
+
+### Team and Player Exploration
+
+| Teams | Players |
+|---|---|
+| ![Teams](docs/screenshots/teams.png) | ![Players](docs/screenshots/players.png) |
+
+### Player Statistics and Predictions
+
+| Player Profile | Prediction Challenge |
+|---|---|
+| ![Player Profile](docs/screenshots/player.png) | ![Prediction](docs/screenshots/prediction.png) |
+
+
+
+## Key Features
+
+### Game Analytics
 
 - Daily game schedules and live scores
-- Historical game results
-- Game details and box scores
+- Historical results and detailed box scores
 - Quarter-by-quarter scoring
-- Team matchup comparisons
+- Team matchup and performance comparisons
 - Game odds and prediction challenges
 
-### Teams
+### Team and Player Analytics
 
-- Conference standings
-- Team season statistics
-- Team rosters
-- Offensive and defensive performance comparisons
-
-### Players
-
-- Player directory with pagination, search and team filtering
-- Player profiles and season statistics
-- Individual game logs
+- Conference standings and team season statistics
+- Team rosters and historical game results
+- Player search, pagination and team filtering
+- Player profiles, season statistics and game logs
 - Statistical leaderboards
-- Player injury reports and availability information
+- Player injury reports
 
 ### User Features
 
-- User registration and authentication
-- JWT-based authentication
-- User profiles
+- User registration and JWT-based authentication
+- Personal profiles
 - Favourite teams and players
 - Game predictions and prediction leaderboards
-
-### Data Management
-
-- Scheduled synchronisation with external NBA data sources
-- Historical data backfilling
-- Game-status-aware synchronisation
-- Paginated external API requests
-- Injury report synchronisation and stale record removal
+- Responsive desktop and mobile interfaces
 
 ## Technology Stack
 
-| Technology | Purpose |
+| Category | Technologies |
 |---|---|
-| Java 17 | Application development |
-| Spring Boot 4.0.5 | Backend application framework |
-| Spring Web MVC | REST API development |
-| Spring Data JPA | Repository and data access layer |
-| Hibernate | Object-relational mapping |
-| PostgreSQL 17 | Relational data storage |
-| Spring Security | Authentication and authorisation |
-| JWT | Stateless user authentication |
-| RestClient | External HTTP API integration |
-| Spring Scheduler | Automated data synchronisation |
-| Spring Boot Actuator | Application health checks |
-| JUnit 5 | Unit testing |
-| Mockito | Dependency mocking and isolated testing |
-| Maven | Dependency management and application build |
-| Docker | Application containerisation |
-| Docker Compose | Multi-container application management |
-| Flyway | Versioned database schema migrations |
-| OpenAPI / Swagger | API documentation |
+| Backend | Java 17, Spring Boot 4.0.5, Spring MVC |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Database | PostgreSQL 17, Spring Data JPA, Hibernate |
+| Database Migration | Flyway |
+| Security | Spring Security, JWT, BCrypt, CORS |
+| Data Integration | RestClient, Spring Scheduler |
+| Testing | JUnit 5, Mockito, Postman |
+| API Documentation | OpenAPI / Swagger |
+| Build Tools | Maven, npm |
+| Containerisation | Docker, Docker Compose, Docker Hub |
+| Cloud Infrastructure | AWS EC2, RDS, S3, CloudFront |
+| Networking | Nginx, HTTPS, Let's Encrypt, DNS |
+| Cloud Security | AWS IAM, OIDC, SSM, Parameter Store |
+| CI/CD | GitHub Actions |
+| Health Checks | Spring Boot Actuator |
 
-## Application Architecture
-
-The backend follows a layered architecture that separates
-HTTP request handling, business logic, data access and
-external API integration.
+## System Architecture
 
 ```mermaid
 flowchart TD
-    A[React Frontend] --> B[REST Controllers]
-    B --> C[Service Layer]
-    C --> D[Repository Layer]
-    D --> E[(PostgreSQL)]
+    U[User Browser]
 
-    F[Scheduled Tasks] --> G[Synchronisation Services]
-    G --> H[BALLDONTLIE API]
-    G --> D
+    subgraph Frontend
+        CF[Amazon CloudFront]
+        S3[Private S3 Bucket]
+        CF --> S3
+    end
+
+    subgraph EC2[Amazon EC2]
+        NG[Nginx Reverse Proxy]
+        APP[Spring Boot Docker Container]
+        NG -->|Port 8080| APP
+    end
+
+    DB[(Amazon RDS PostgreSQL)]
+    API[BALLDONTLIE API]
+
+    U -->|HTTPS| CF
+    U -->|HTTPS REST API| NG
+    APP -->|JDBC / Port 5432| DB
+    APP -->|Scheduled Synchronisation| API
 ```
 
-### Controller Layer
+The frontend is hosted in a private S3 bucket and delivered
+through CloudFront using Origin Access Control.
 
-Handles incoming HTTP requests, delegates business operations
-to services and returns structured API responses.
+The backend runs inside a Docker container on EC2.
+Nginx handles HTTPS termination and forwards requests
+to the Spring Boot application.
 
-### Service Layer
+PostgreSQL is hosted on Amazon RDS and is not publicly
+accessible. Database access is restricted to the
+backend infrastructure through AWS security groups.
 
-Contains business logic, data transformation, synchronisation
-workflows, prediction processing and matchup analysis.
+## Backend Architecture
 
-### Repository Layer
+The application follows a layered architecture to
+separate request handling, business logic, persistence
+and external API integration.
 
-Uses Spring Data JPA to retrieve and persist application data
-through repository interfaces and custom queries.
+```mermaid
+flowchart TD
+    CLIENT[React Frontend]
+    SECURITY[Spring Security / JWT]
+    CTRL[REST Controllers]
+    SERVICE[Service Layer]
+    REPO[Repository Layer]
+    DB[(PostgreSQL)]
+    SCHED[Scheduled Tasks]
+    SYNC[Synchronisation Services]
+    EXT[External NBA API]
 
-### Entity Layer
+    CLIENT --> SECURITY
+    SECURITY --> CTRL
+    CTRL --> SERVICE
+    SERVICE --> REPO
+    REPO --> DB
+    SCHED --> SYNC
+    SYNC --> EXT
+    SYNC --> REPO
+```
 
-Defines the application's relational data model and
-relationships between games, teams, players, users,
-predictions and other domain objects.
-
-### DTO Layer
-
-Separates external API payloads and frontend response
-structures from database entities.
-
-External API DTOs are used to deserialize third-party
-responses, while response DTOs define the data returned
-to frontend clients.
+| Layer | Responsibility |
+|---|---|
+| Controller | HTTP requests and API responses |
+| Service | Business logic and data processing |
+| Repository | Database queries and persistence |
+| Entity | Relational domain models |
+| DTO | External payloads and API response structures |
+| Security | Authentication and access control |
+| Scheduler | Automated data synchronisation |
 
 ## Engineering Decisions
 
 ### Local Data Persistence
 
-Rather than forwarding every frontend request directly to
-the external NBA API, the application stores synchronised
-data in PostgreSQL.
+Rather than forwarding every frontend request to the
+external NBA API, COURTSIDE stores synchronised data
+in PostgreSQL.
 
-This allows the backend to serve supported queries from
-its own database, reducing unnecessary external requests
-and providing greater control over filtering, pagination
-and data relationships.
+This reduces unnecessary external requests and provides
+greater control over pagination, filtering, historical
+queries and relationships between datasets.
 
-### Scheduled Data Synchronisation
+### Automated Data Synchronisation
 
 Different datasets have different update requirements.
 
-Team information, season statistics, player leaderboards
-and injury reports are synchronised through scheduled tasks.
+Teams, standings, season statistics, player leaders
+and injury reports are updated through scheduled tasks.
 
-Game synchronisation is more frequent when games are in
-progress. High-frequency polling stops when all games for
-the relevant day have finished.
+Game synchronisation adapts to game status, with more
+frequent updates during live games and reduced polling
+when games have finished.
 
-This approach balances data freshness against external API
-usage and avoids unnecessary requests.
+Historical backfilling supports the recovery of missing
+game data.
 
-### Time Zone Handling
+NBA date-based operations use `America/New_York` as the
+reference time zone rather than the server's local time.
 
-NBA schedules and date-based synchronisation use
-`America/New_York` as the reference time zone.
+### External API Integration
 
-This prevents the application from relying on the server's
-local time zone when determining NBA game dates, particularly
-when the application is developed or hosted outside the
-United States.
+External API payloads are mapped into dedicated DTOs
+before being processed by synchronisation services.
 
-### External API Pagination
+Cursor-based pagination is used where supported by
+the data provider.
 
-External endpoints that return paginated datasets are
-processed across multiple requests.
+Injury synchronisation includes repeated-cursor
+detection, transactional updates, stale record removal
+and an empty-response safeguard to prevent accidental
+data loss.
 
-Cursor-based pagination is used where supported by the
-data provider. Synchronisation continues until the
-available pages have been processed.
+### API Design
 
-Repeated cursor detection is used in injury synchronisation
-to prevent an unexpected pagination loop.
+Dedicated response DTOs reduce coupling between
+database entities and frontend clients.
 
-### Injury Data Synchronisation
+Player endpoints support pagination, name search
+and team filtering.
 
-Player injury records are associated with existing player
-entities rather than duplicating player and team information.
-
-The synchronisation service retrieves all available pages
-before applying database changes.
-
-Existing records are updated, new records are inserted,
-and records no longer present in the retrieved dataset
-are removed.
-
-Database changes are performed within a transaction.
-An empty-response safeguard prevents an unexpectedly empty
-dataset from clearing the existing injury records.
-
-Injury information represents the latest available report
-from the external provider. It does not represent a
-confirmed game-specific starting lineup or participation
-decision.
-
-### API Response Design
-
-Database entities are not used as the public response
-model for all endpoints.
-
-Dedicated response DTOs provide greater control over
-exposed fields and reduce coupling between the frontend
-and the database schema.
-
-Paginated player responses use a dedicated response
-structure to maintain a consistent JSON format.
+A consistent pagination response structure is used
+instead of directly exposing Spring Data's internal
+page representation.
 
 ### Authentication and Authorisation
 
-The application uses Spring Security and JWT-based
-authentication.
+Spring Security provides JWT-based authentication
+for user-specific operations.
 
-Public basketball data can be accessed without
-authentication, while user-specific operations require
-an authenticated account.
+Public basketball data is accessible without an account,
+while profiles, favourites and personal predictions
+require authentication.
 
 Administrative synchronisation endpoints are restricted
-to authorised administrative users.
+to authorised users.
 
-Passwords are hashed using BCrypt.
-
-CORS origins are configurable through environment
-variables to support different deployment environments.
-
-### Environment Configuration
-
-Environment-specific configuration is managed through
-Spring Profiles and environment variables.
-
-Database credentials, JWT secrets and external API keys
-are supplied at runtime rather than hardcoded into the
-application configuration.
-
-Development and production profiles allow logging and
-other environment-specific settings to be managed
-independently.
-
-### Application Health
-
-Spring Boot Actuator provides a health endpoint that
-can be used by deployment scripts and monitoring tools.
-
-Only the required health endpoint is exposed through
-the management endpoint configuration.
-
-Detailed internal health information is not publicly
-exposed.
+Passwords are hashed using BCrypt, and allowed CORS
+origins are configured through environment variables.
 
 ### Database Schema Management
 
-Flyway manages schema changes through versioned SQL migrations. Hibernate validates the schema against entity mappings instead of automatically modifying it at runtime.
+Flyway manages versioned SQL migrations, while Hibernate
+validates entity mappings against the database schema.
 
-The initial migration was tested against a new database. Existing development data was backed up before the original database was baselined at version 1.
+The initial migration establishes tables, relationships
+and database constraints.
 
-### Containerisation and Data Persistence
+Future schema changes are introduced through new
+migration files rather than modifying applied migrations.
 
-A multi-stage Docker build separates the Maven build environment from the Java runtime. Docker Compose manages the backend and PostgreSQL containers on a dedicated network. The database port is not published to the host.
+### Database Migration
 
-An external Docker volume preserves PostgreSQL data across container recreations.
+Existing NBA data was migrated from a local PostgreSQL
+database to containerised PostgreSQL and Amazon RDS
+using `pg_dump` and `pg_restore`.
 
-### Data Migration
+The migration transferred 15,515 records across ten
+tables. Row counts, foreign key constraints and sequence
+states were checked after restoration.
 
-Existing NBA data was exported using pg_dump and restored into the containerised PostgreSQL database using pg_restore. The migration transferred 15,515 records across ten tables, retaining foreign key constraints and restoring sequence states. Row counts, sequence states and Flyway history were checked after restoration.
+User accounts, personal predictions, favourites and
+source Flyway history were excluded from the migration.
 
-Existing user accounts, predictions, favourites and the source Flyway history were excluded from the migration.
+## Database Design
 
-## Database
+The relational database contains 14 application tables
+covering the following domains:
 
-PostgreSQL is used as the primary relational database.
+| Domain | Tables |
+|---|---|
+| Teams | teams, team_standings, team_season_stats |
+| Players | players, player_game_stats, player_leaders, player_injuries |
+| Games | games, game_odds |
+| Users | users, predictions, favorite_teams, favorite_players |
+| Synchronisation | sync_status |
 
-The main application domains include:
+Database migrations are located in:
 
-- Teams
-- Games
-- Players
-- Player game statistics
-- Team season statistics
-- Player statistical leaders
-- Player injuries
-- Game odds
-- Users
-- Predictions
-- Favourite teams and players
+`src/main/resources/db/migration`
 
-Entity relationships are managed through JPA and Hibernate.
+## CI/CD Pipeline
 
-Database schema changes are managed through Flyway migrations in
-`src/main/resources/db/migration`.
+Both repositories use GitHub Actions for automated
+testing, builds and production deployments.
 
-`V1__initial_schema.sql` establishes the initial schema, including tables and database constraints. Hibernate validates the schema at startup. Future schema changes should be introduced through new versioned migrations rather than editing an applied migration.
+### Backend Pipeline
 
-For an existing database without Flyway history, verify schema compatibility and create a backup before performing a deliberate baseline. Automatic baselining is disabled.
+```mermaid
+flowchart TD
+    A[Push / Pull Request]
+    B[Backend CI]
+    C[Maven Verify and Unit Tests]
+    D[Upload JAR Artifact]
+    E[Successful Master Branch CI]
+    F[Build Docker Image]
+    G[Push Versioned Image to Docker Hub]
+    H[AWS OIDC Authentication]
+    I[SSM Run Command]
+    J[EC2 Deployment Script]
+    K[Pull Image and Replace Container]
+    L{Health Check}
+    M[Verify Public API]
+    N[Attempt Application Rollback]
 
-## Getting Started
+    A --> B --> C --> D
+    D --> E --> F --> G
+    G --> H --> I --> J --> K --> L
+    L -->|Healthy| M
+    L -->|Failed| N
+```
+
+The CI workflow runs Maven verification and publishes
+the packaged JAR as a build artifact.
+
+The CD workflow downloads the artifact from the
+successful CI run and builds a Docker image tagged
+with the corresponding Git commit SHA.
+
+GitHub Actions authenticates with AWS through OIDC,
+without storing long-lived AWS access keys in GitHub.
+
+AWS Systems Manager executes the deployment script
+on EC2 without requiring public SSH access for
+GitHub-hosted runners.
+
+The deployment script:
+
+- Validates the requested image version
+- Prevents concurrent deployments
+- Records the previous application image
+- Retrieves Docker Hub credentials from Parameter Store
+- Downloads the new image before stopping the application
+- Replaces the backend container
+- Checks application health through Spring Boot Actuator
+- Attempts to restore the previous image if deployment fails
+
+The pipeline also verifies the public HTTPS health
+endpoint after deployment.
+
+### Frontend Pipeline
+
+```mermaid
+flowchart LR
+    A[GitHub Actions] --> B[npm ci]
+    B --> C[Audit and Lint]
+    C --> D[TypeScript and Vite Build]
+    D --> E[Build Artifact]
+    E --> F[AWS OIDC]
+    F --> G[Upload to S3]
+    G --> H[CloudFront Invalidation]
+    H --> I[Deployment Verification]
+```
+
+The frontend deployment publishes the verified build
+artifact to S3, uploads static assets before the entry
+HTML file, invalidates CloudFront cache and verifies
+the deployed entry file.
+
+### Deployment Verification
+
+The first successful automated backend deployment
+completed with:
+
+| Stage | Duration |
+|---|---|
+| Backend CI | 35 seconds |
+| Backend CD | 99 seconds |
+| Container startup and health verification | Approximately 25 seconds |
+
+These measurements represent an observed deployment run,
+rather than guaranteed deployment performance.
+
+## Local Development
 
 ### Prerequisites
 
 - Java 17
 - PostgreSQL 17
 - Git
-- A BALLDONTLIE API key with access to the required endpoints
+- BALLDONTLIE API key with access to the required endpoints
 
-The project includes Maven Wrapper scripts, so a separate
-Maven installation is not required.
+Maven Wrapper is included in the repository.
 
-### 1. Clone the Repository
+### Clone the Repository
 
 ```bash
 git clone https://github.com/Fuzhaoz/nba-stats-api.git
 cd nba-stats-api
 ```
 
-### 2. Create the Database
-
-Create a local PostgreSQL database named `nba_stats`.
+### Create the Database
 
 ```sql
 CREATE DATABASE nba_stats;
 ```
 
-Alternatively, use an existing PostgreSQL database and
-update the database connection configuration accordingly.
+### Environment Configuration
 
-### 3. Configure Environment Variables
-
-Refer to `.env.example` for the required environment
-variables.
+Refer to `.env.example` for configuration values.
 
 | Variable | Description |
 |---|---|
-| DB_URL | PostgreSQL JDBC connection URL |
+| DB_URL | PostgreSQL JDBC URL |
 | DB_USERNAME | Database username |
 | DB_PASSWORD | Database password |
-| JWT_SECRET | Secret used for JWT signing |
+| JWT_SECRET | JWT signing secret |
 | API_KEY | BALLDONTLIE API key |
 | CORS_ALLOWED_ORIGINS | Allowed frontend origins |
 | SPRING_PROFILES_ACTIVE | Active Spring profile |
-| APP_SCHEDULING_ENABLED | Enable scheduled data synchronisation |
-| APP_STARTUP_SYNC_ENABLED | Enable startup data synchronisation |
+| APP_SCHEDULING_ENABLED | Enable scheduled synchronisation |
+| APP_STARTUP_SYNC_ENABLED | Enable startup synchronisation |
 
-Example database URL:
+Example local database URL:
 
 ```text
 jdbc:postgresql://localhost:5432/nba_stats
 ```
 
-For local development, configure the active profile as:
-
-```text
-SPRING_PROFILES_ACTIVE=dev
-```
+Set the active Spring profile to `dev`.
 
 Environment variables can be configured through the IDE
-run configuration or the operating system shell.
+run configuration or operating system shell.
 
-The `.env.example` file is a configuration reference.
-Spring Boot does not automatically load this file.
+Spring Boot does not automatically load `.env.example`.
+Actual credentials must not be committed to Git.
 
-Actual credentials and secret values must not be committed
-to version control.
-
-### 4. Start the Application
+### Run the Application
 
 macOS / Linux:
 
@@ -376,34 +447,22 @@ Windows PowerShell:
 .\mvnw.cmd spring-boot:run
 ```
 
-The application runs on port 8080 by default.
+Backend URL:
 
-```text
-http://localhost:8080
-```
+`http://localhost:8080`
 
-Flyway initializes the schema of a newly created database at startup. Initial NBA data synchronisation or a compatible data restore is required before all basketball data endpoints can return meaningful results.
+Flyway initialises the database schema at startup.
+NBA data must be synchronised or restored from a
+compatible backup before data endpoints return
+meaningful results.
 
 ## Running with Docker Compose
 
-The backend and PostgreSQL can be run together without installing Java or PostgreSQL locally.
+Docker Compose provides a local backend and PostgreSQL
+environment without requiring a local Java or
+PostgreSQL installation.
 
-### Prerequisites
-
-- Docker Desktop or Docker Engine with Docker Compose
-- Git
-- BALLDONTLIE API key with access to the required endpoints
-
-Clone the backend repository and run the following commands from its root directory.
-
-### 1. Configure Environment Variables
-
-Windows PowerShell:
-
-```powershell
-Copy-Item .env.docker.example .env.docker
-Copy-Item .env.postgres.example .env.postgres
-```
+### Configure Environment Files
 
 macOS / Linux:
 
@@ -412,170 +471,60 @@ cp .env.docker.example .env.docker
 cp .env.postgres.example .env.postgres
 ```
 
-Replace the placeholder credentials with your own values. Ensure `DB_PASSWORD` matches `POSTGRES_PASSWORD`, and configure a secure JWT signing secret and valid API key. Do not commit the actual environment files.
+Windows PowerShell:
 
-The default Docker database connection is:
-
-```text
-jdbc:postgresql://courtside-db:5432/nba_stats_docker
+```powershell
+Copy-Item .env.docker.example .env.docker
+Copy-Item .env.postgres.example .env.postgres
 ```
 
-### 2. Create Docker Resources
+Replace placeholder credentials with valid values.
 
-Create the external network and volume once, if they do not already exist:
+Ensure `DB_PASSWORD` matches `POSTGRES_PASSWORD`.
+
+### Create Docker Resources
+
+Create the external network and volume once,
+if they do not already exist.
 
 ```bash
 docker network create courtside-network
 docker volume create courtside-postgres-data
 ```
 
-### 3. Build and Start
+### Build and Start
 
 ```bash
 docker compose up -d --build
 docker compose ps
-docker compose logs --tail 100 backend
 ```
 
-The backend is available at `http://localhost:9090`.
-
-### 4. Verify Application Health
-
-```http
-GET http://localhost:9090/actuator/health
-```
-
-Expected response:
-
-```json
-{
-  "status": "UP"
-}
-```
-
-### 5. Database Initialisation
-
-Flyway initializes the schema when the backend starts against a new database. A fresh installation does not include the existing NBA dataset or user accounts.
-
-Scheduled synchronisation and startup synchronisation are disabled in the Docker environment templates to avoid unnecessary external API usage. NBA data can be populated through supported synchronisation operations or restored from a compatible backup. Review API access and usage limits before enabling synchronisation.
-
-PostgreSQL initialization variables apply when the data directory is first initialized. Changing these variables does not reset credentials or recreate an existing database in the volume.
-
-### 6. Connect the Frontend
-
-Clone the frontend repository separately:
-
-```bash
-git clone https://github.com/Fuzhaoz/nba-stats-frontend.git
-cd nba-stats-frontend
-```
-
-Create or update `.env.local`:
-
-```properties
-VITE_API_BASE_URL=http://localhost:9090
-```
-
-Install dependencies and start Vite:
-
-```bash
-npm install
-npm run dev
-```
-
-Open `http://localhost:5173`. Restart Vite after changing its environment variables.
-
-### 7. Stop or Remove Containers
-
-Stop the services:
-
-```bash
-docker compose stop
-```
-
-Remove the containers while retaining the external network and volume:
-
-```bash
-docker compose down
-```
-
-Recreate the containers using the existing image:
-
-```bash
-docker compose up -d --no-build
-```
-
-Do not manually remove the database volume unless permanent data deletion is intended. A volume provides persistence, not a substitute for database backups.
-
-### Docker Architecture
-
-```mermaid
-flowchart TD
-    A["React Frontend :5173"]
-    subgraph Docker Compose
-        B["Spring Boot Backend :8080"]
-        C[("PostgreSQL :5432")]
-        D[("Persistent Volume")]
-        B -->|JDBC| C
-        C --- D
-    end
-    A -->|HTTP localhost:9090| B
-    B --> E[BALLDONTLIE API]
-```
+### Local Docker Configuration
 
 | Component | Configuration |
 |---|---|
 | Backend container | courtside-backend |
 | Database container | courtside-db |
-| Backend host port | 9090 (loopback only) |
+| Backend host port | 9090 |
 | Backend container port | 8080 |
-| PostgreSQL internal port | 5432 |
-| Database | nba_stats_docker |
+| Database internal port | 5432 |
+| Database name | nba_stats_docker |
 | Docker network | courtside-network |
 | Persistent volume | courtside-postgres-data |
 
-## API Examples
+The database port is not published to the host.
 
-### Retrieve Teams
+Scheduled and startup synchronisation are disabled
+in the Docker environment templates to avoid
+unnecessary external API usage.
 
-```http
-GET /api/teams
+### Verify Health
+
+```bash
+curl http://localhost:9090/actuator/health
 ```
 
-### Retrieve Active Players
-
-```http
-GET /api/players/active?page=0&size=24
-```
-
-### Retrieve Team Injury Reports
-
-```http
-GET /api/injuries/team/{teamId}
-```
-
-### Retrieve Player Injury Information
-
-```http
-GET /api/injuries/player/{playerId}
-```
-
-### Retrieve Statistical Leaders
-
-```http
-GET /api/leaders/{statType}
-```
-
-Supported statistical categories include points, rebounds,
-assists, steals and blocks.
-
-### Application Health
-
-```http
-GET /actuator/health
-```
-
-Example response:
+Expected status:
 
 ```json
 {
@@ -583,18 +532,55 @@ Example response:
 }
 ```
 
+### Stop Containers
+
+```bash
+docker compose stop
+```
+
+Remove containers while retaining the external volume:
+
+```bash
+docker compose down
+```
+
+The persistent volume retains database data across
+container recreations. It is not a replacement
+for database backups.
+
+## API Examples
+
+Production API:
+
+`https://courtside-api.duckdns.org`
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /api/teams | Retrieve teams |
+| GET | /api/players/active?page=0&size=24 | Paginated active players |
+| GET | /api/injuries/team/{teamId} | Team injury reports |
+| GET | /api/injuries/player/{playerId} | Player injury information |
+| GET | /api/leaders/{statType} | Statistical leaders |
+| GET | /actuator/health | Application health |
+
+Supported leader categories include points, rebounds,
+assists, steals and blocks.
+
+Injury reports reflect the latest available provider
+data and do not represent confirmed game-specific
+starting lineups.
+
 ## Testing
 
-The project uses JUnit 5 and Mockito to test selected
-service-layer behaviour and business logic.
+JUnit 5 and Mockito are used to test selected
+service-layer behaviour, including authentication,
+game details, player identification, team operations
+and prediction logic.
 
-Mocked dependencies allow individual components to be
-tested without making unnecessary requests to the
-external NBA API.
+Mocked dependencies allow these tests to run without
+requiring a live database or external NBA API.
 
-Run the test suite using Maven Wrapper.
-
-macOS / Linux:
+Run tests on macOS / Linux:
 
 ```bash
 ./mvnw test
@@ -606,82 +592,84 @@ Windows PowerShell:
 .\mvnw.cmd test
 ```
 
-Tests that initialise the application context may require
-additional database and environment configuration.
-
-## Build
-
-Build the application using Maven Wrapper.
-
-macOS / Linux:
+Build and verify:
 
 ```bash
-./mvnw clean package
+./mvnw clean verify
 ```
 
-Windows PowerShell:
+Postman is used for manual API verification, including
+authentication, public endpoints and application health.
 
-```powershell
-.\mvnw.cmd clean package
+## Project Structure
+
+```text
+nba-stats-api/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── cd.yml
+├── src/
+│   ├── main/
+│   │   ├── java/
+│   │   └── resources/
+│   │       └── db/migration/
+│   └── test/
+├── Dockerfile
+├── Dockerfile.cd
+├── pom.xml
+├── .env.example
+└── README.md
 ```
 
-The packaged application is generated in the `target`
-directory.
+`Dockerfile` provides a multi-stage build for local
+container development.
 
-A Dockerfile is also included in the repository for
-building a container image of the backend application.
+`Dockerfile.cd` packages the JAR already verified by CI,
+avoiding a separate application build during deployment.
 
-## Deployment Status
+## Project Status
 
-Local Docker integration has been completed. Cloud deployment is in preparation.
+The production MVP is deployed and operational.
 
-### Completed
+Completed:
 
-- Spring Profiles and externalised environment configuration
-- Spring Boot Actuator health endpoint
-- Flyway migrations and Hibernate schema validation
-- Multi-stage Docker image build and Docker Compose integration
-- Docker networking and persistent database storage
-- Database backup, restoration and migration verification
-- Local frontend and backend integration
-- Manual API, authentication and application functionality testing
-
-### Planned
-
-- Container image registry
-- AWS infrastructure and cost management
-- Production backend deployment
-- HTTPS and reverse proxy configuration
-- Frontend hosting
-- GitHub Actions CI/CD
-- Production monitoring, backups and security configuration
-
-## Roadmap
-
+- Full-stack application development
+- External NBA data integration
+- Automated data synchronisation
+- Authentication and user features
+- Responsive frontend
+- Database migrations and data restoration
+- Docker containerisation
 - AWS production deployment
-- Automated CI/CD pipeline
-- Production monitoring and logging
-- Advanced player and team analytics
-- Recent player and team performance analysis
-- MVP power rankings
-- Database query optimisation
-- Application caching
-- AI-assisted basketball analysis
+- HTTPS configuration
+- Automated frontend and backend CI/CD
+- Deployment health verification
+
+### Known Limitations
+
+- Single-container deployments involve brief downtime.
+- Application rollback logic is implemented but has not
+  been verified through an isolated failure scenario.
+- Application rollback does not reverse database migrations.
+- The EC2 deployment script is currently managed on the host.
+- Data availability depends on external API access and
+  subscription limits.
+- Advanced monitoring, load testing and performance
+  optimisation remain future improvements.
 
 ## Data Source
 
-Basketball data is provided by the BALLDONTLIE API.
-
-https://www.balldontlie.io/
-
-Data availability, update frequency and endpoint access
-depend on the external provider and subscription plan.
+Basketball data is provided by the
+[BALLDONTLIE API](https://www.balldontlie.io/).
 
 COURTSIDE is an independent personal project and is not
-affiliated with the NBA.
+affiliated with or endorsed by the NBA.
 
 ## Author
 
-Tony Fu
+**Tony Fu**
 
-GitHub: https://github.com/Fuzhaoz
+Backend Developer | Java | Spring Boot | AWS
+
+[GitHub](https://github.com/Fuzhaoz)
