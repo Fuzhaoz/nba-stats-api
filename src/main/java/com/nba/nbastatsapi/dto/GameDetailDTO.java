@@ -20,4 +20,5 @@ public class GameDetailDTO {
     private List<PlayerInjuryDTO> homeInjuries;
 
     private List<PlayerInjuryDTO> visitorInjuries;
+    private String highlightVideoId;
 }
