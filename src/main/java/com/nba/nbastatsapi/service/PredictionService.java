@@ -308,28 +308,47 @@ public class PredictionService {
                 winRate
         );
     }
+    // Generate the leaderboard using Bayesian-adjusted ratings
     @Transactional(readOnly = true)
     public List<LeaderboardResponse> getLeaderboard() {
 
-        // Get users with at least 5 settled predictions
-        List<Object[]> results = predictionRepository.findLeaderboardStats(
-                PredictionStatus.WIN,
-                PredictionStatus.LOSS
-        );
+        // Retrieve prediction statistics from the database
+        List<Object[]> results =
+                predictionRepository.findLeaderboardStats(
+                        PredictionStatus.WIN,
+                        PredictionStatus.LOSS
+                );
 
-        // Convert database results into leaderboard responses
         List<LeaderboardResponse> leaderboard = new ArrayList<>();
 
         for (Object[] row : results) {
+
             Long userId = ((Number) row[0]).longValue();
             String username = (String) row[1];
             long wins = ((Number) row[2]).longValue();
             long losses = ((Number) row[3]).longValue();
 
-            long totalPredictions = wins + losses;
-            double winRate = (double) wins / totalPredictions * 100;
+            // Exclude players who have not completed enough predictions
+            if (!LeaderboardRatingCalculator.isEligible(wins, losses)) {
+                continue;
+            }
 
-            // Convert query results into a leaderboard entry
+            long totalPredictions = wins + losses;
+
+            // Calculate the actual win rate
+            double winRate =
+                    LeaderboardRatingCalculator.calculateWinRate(
+                            wins,
+                            losses
+                    );
+
+            // Calculate the Bayesian-adjusted rating
+            double rating =
+                    LeaderboardRatingCalculator.calculateRating(
+                            wins,
+                            losses
+                    );
+
             leaderboard.add(new LeaderboardResponse(
                     0,
                     userId,
@@ -337,22 +356,26 @@ public class PredictionService {
                     wins,
                     losses,
                     totalPredictions,
-                    winRate
+                    winRate,
+                    rating
             ));
         }
 
-        // Sort by win rate, then by number of wins
+        // Sort by rating, then by total predictions and user ID
         leaderboard.sort(
-                Comparator.comparingDouble(LeaderboardResponse::winRate)
+                Comparator.comparingDouble(LeaderboardResponse::rating)
                         .reversed()
                         .thenComparing(
-                                Comparator.comparingLong(LeaderboardResponse::wins)
-                                        .reversed()
+                                Comparator.comparingLong(
+                                        LeaderboardResponse::totalPredictions
+                                ).reversed()
                         )
+                        .thenComparing(LeaderboardResponse::userId)
         );
 
-        // Assign leaderboard ranks
-        List<LeaderboardResponse> rankedLeaderboard = new ArrayList<>();
+        // Assign ranks after sorting
+        List<LeaderboardResponse> rankedLeaderboard =
+                new ArrayList<>();
 
         for (int i = 0; i < leaderboard.size(); i++) {
 
@@ -365,7 +388,8 @@ public class PredictionService {
                     player.wins(),
                     player.losses(),
                     player.totalPredictions(),
-                    player.winRate()
+                    player.winRate(),
+                    player.rating()
             ));
         }
 

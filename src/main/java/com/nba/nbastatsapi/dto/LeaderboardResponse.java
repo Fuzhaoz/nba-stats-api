@@ -7,6 +7,7 @@ public record LeaderboardResponse(
         long wins,
         long losses,
         long totalPredictions,
-        double winRate
+        double winRate,
+        double rating
 ) {
 }
