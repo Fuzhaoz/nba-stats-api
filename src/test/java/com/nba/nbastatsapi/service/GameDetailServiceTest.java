@@ -8,7 +8,7 @@ import com.nba.nbastatsapi.repository.GameRepository;
 import com.nba.nbastatsapi.repository.GameOddsRepository;
 import com.nba.nbastatsapi.entity.Team;
 import java.util.List;
-
+import com.nba.nbastatsapi.repository.GameHighlightRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,6 +39,8 @@ class GameDetailServiceTest {
     @Mock
     private MatchupService matchupService;
 
+    @Mock
+    private GameHighlightRepository gameHighlightRepository;
     @Mock
     private PredictionService predictionService;
     @Mock

@@ -100,4 +100,41 @@ public interface GameRepository extends JpaRepository<Game, Long> {
             @Param("toDate") String toDate
     );
 
+    // Retrieve completed games with both team details
+    @Query("""
+    SELECT g FROM Game g
+    JOIN FETCH g.homeTeam
+    JOIN FETCH g.visitorTeam
+    WHERE g.status = 'Final'
+      AND g.date >= :fromDate
+      AND g.date <= :toDate
+    ORDER BY g.date ASC, g.id ASC
+    """)
+    List<Game> findFinalGamesWithTeams(
+            @Param("fromDate") String fromDate,
+            @Param("toDate") String toDate
+    );
+
+    // Find the earliest completed game in a season
+    @Query("""
+    SELECT MIN(g.date)
+    FROM Game g
+    WHERE g.season = :season
+      AND g.status = 'Final'
+    """)
+    Optional<String> findFirstFinalGameDate(
+            @Param("season") Integer season
+    );
+
+    // Retrieve completed games associated with stored highlights
+    @Query("""
+    SELECT g FROM Game g
+    JOIN FETCH g.homeTeam
+    JOIN FETCH g.visitorTeam
+    WHERE g.id IN :gameIds
+      AND g.status = 'Final'
+    """)
+    List<Game> findFinalGamesWithTeamsByIds(
+            @Param("gameIds") List<Long> gameIds
+    );
 }
