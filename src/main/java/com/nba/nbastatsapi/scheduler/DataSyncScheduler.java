@@ -25,6 +25,7 @@ public class DataSyncScheduler {
     private final PlayerLeaderSyncService playerLeaderSyncService;
     private final LiveBoxScoreService liveBoxScoreService;
     private final PlayerInjurySyncService playerInjurySyncService;
+    private final PlayerService playerService;
 
     @Scheduled(cron = "0 0 2 * * *")
     public void syncTeams() {
@@ -182,6 +183,25 @@ public class DataSyncScheduler {
 
         } catch (Exception e) {
             log.error("Player injury sync failed", e);
+        }
+    }
+
+    // Synchronise active players and their current teams every six hours
+    @Scheduled(
+            cron = "${app.players.sync-cron}",
+            zone = "America/New_York"
+    )
+    public void scheduledPlayerSync() {
+
+        log.info("Starting active player sync...");
+
+        try {
+            String result = playerService.syncPlayers(0);
+
+            log.info("Player sync completed. {}", result);
+
+        } catch (Exception e) {
+            log.error("Player sync failed", e);
         }
     }
 
